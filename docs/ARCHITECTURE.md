@@ -41,9 +41,13 @@ is installed; nothing from the `@omega` scope. Recipes import `@omega/core`; her
   `{runtime, onEvent}` with `run(workflow, {input})` and `resume(workflow, {input}, {checkpoint})`
   (`workflow.d.ts`). `workflow.checkpointed` is a stream event kind; the runner awaits `onEvent`.
   A resume refuses a changed graph unless `allowGraphChange` (graph fingerprint), so rebuilding from the
-  same frozen `plan.json` matters. Tool nodes use a tool journal: a started-but-unfinished
-  non-idempotent tool is refused on resume, so each file tool is declared idempotent and checked in
-  build step 4 against `RuntimeJournalOptions`.
+  same frozen `plan.json` matters. **Tool journal, tested in build step 4 (killed with SIGKILL on file 3):**
+  (a) no journal: file 3 re-runs on resume, but Omega prints `OMEGA_WORKFLOW_TOOL_JOURNAL_ABSENT` once per
+  process; (b) `journal: {store: new FileOmegaDurableTaskJournalStore(runs/<night>/tool-journal.json),
+  runId}` and the tool annotated `annotations: {idempotent: true}`: file 3 re-runs, no warning (chosen);
+  (c) journal but not idempotent: the resume fails with "external effect is indeterminate, so Omega will
+  not execute it again". Files 1 and 2 never re-run because their checkpoints were saved. A saver that
+  throws does not reject `run`: Omega returns a failed run, so `shift_finished` is `failed`.
 - Subagents: `createShellSubagentProfile({id,command,args,env,timeoutMs})`, `LocalSandbox({mode:"local",
   root, inheritEnv:false, confineShell, extraWritablePaths, secretEnv})`, `SubagentSupervisor({store,
   supervisorId})` with `start`, `wait`, `cancel`, `sweepStaleSessions`, `FileSubagentSessionStore(path)`

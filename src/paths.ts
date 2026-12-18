@@ -52,6 +52,7 @@ export interface RunPaths {
   checkpoint: string;
   checkpointTemp: string;
   checkpointLog: string;
+  toolJournal: string;
   report: string;
   filesDir: string;
   subagentSessions: string;
@@ -79,6 +80,7 @@ export function runPaths(rootDir: string, runsDir: string, night: string): RunPa
     checkpoint,
     checkpointTemp: `${checkpoint}.tmp`,
     checkpointLog: join(nightDir, "checkpoints.jsonl"),
+    toolJournal: join(nightDir, "tool-journal.json"),
     report: join(nightDir, "morning-report.md"),
     filesDir: join(nightDir, "files"),
     subagentSessions: join(nightDir, "subagent-sessions.json"),
