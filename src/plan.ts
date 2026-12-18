@@ -39,7 +39,7 @@ export interface Plan {
     tsFiles: number;
     anyCount: number;
     suppressions: number;
-    typeCoverage: number;
+    typedFileShare: number;
     tests: { passed: number; failed: number };
     typecheck: { errors: number };
     sonar: { issues: number } | null;
@@ -80,7 +80,7 @@ function readBaselines(raw: JsonObject): Plan["baselines"] {
     tsFiles: getInteger(raw, "tsFiles", where),
     anyCount: getInteger(raw, "anyCount", where),
     suppressions: getInteger(raw, "suppressions", where),
-    typeCoverage: getNumber(raw, "typeCoverage", where),
+    typedFileShare: getNumber(raw, "typedFileShare", where),
     tests: {
       passed: getInteger(tests, "passed", "baselines.tests"),
       failed: getInteger(tests, "failed", "baselines.tests"),

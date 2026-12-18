@@ -14,6 +14,7 @@ export type ParkReason =
 export type ShiftStatus = "done" | "capped" | "failed" | "provider-down";
 
 interface Payloads {
+  surveyed: { candidates: number; skipped: number; planned: number; cycles: number; warnings: number };
   queued: { planHash: string; files: number; runId: string };
   started: { attempt: number; worktree: string; branch: string };
   renamed: { from: string; to: string; commit: string };
@@ -58,6 +59,7 @@ export type NewLedgerEvent = {
 export type LedgerEvent = NewLedgerEvent & { ts: string; night: string; seq: number };
 
 const LEDGER_TYPES: readonly string[] = [
+  "surveyed",
   "queued",
   "started",
   "renamed",

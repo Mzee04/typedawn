@@ -18,6 +18,8 @@ const shift = {
   fileTimeoutMs: 900000,
   nightlySpendCapUsd: 40,
   maxFiles: null,
+  include: ["client/**"],
+  exclude: ["**/__tests__/**"],
 };
 
 describe("config", () => {

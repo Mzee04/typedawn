@@ -30,7 +30,7 @@ function draft(files: PlanFile[] = [file(0, "client/a.js"), file(1, "client/b.js
       tsFiles: 0,
       anyCount: 0,
       suppressions: 0,
-      typeCoverage: 0,
+      typedFileShare: 0,
       tests: { passed: 1, failed: 0 },
       typecheck: { errors: 0 },
       sonar: null,

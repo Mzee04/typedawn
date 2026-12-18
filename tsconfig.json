@@ -11,5 +11,6 @@
     "target": "ES2023",
     "types": ["node"]
   },
-  "include": ["src", "scripts", "test", "vitest.config.ts"]
+  "include": ["src", "scripts", "test", "vitest.config.ts"],
+  "exclude": ["test/fixtures"]
 }

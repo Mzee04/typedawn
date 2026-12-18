@@ -11,6 +11,10 @@ Installed: `@future-agi/omega-core@1.5.0` (`node_modules/@future-agi/omega-core`
 is installed; nothing from the `@omega` scope. Recipes import `@omega/core`; here every import is
 `@future-agi/omega-core`. Checked against `dist/*.d.ts`:
 
+- **TypeScript 6.0.3, pinned, as a regular dependency.** TypeScript 7 is the native compiler and has no
+  JavaScript API (`ts.createSourceFile` and `ts.transpileModule` are undefined in 7.1.2). The Surveyor
+  and the Verifier need that API, so `typescript@6.0.3` replaces the 7.x dev dependency and serves both
+  `tsc` for TypeDawn and the API. The target keeps its own TypeScript for its own typecheck.
 - **The `omega` CLI exists** as the published package `@future-agi/omega` (1.5.0), not omega-core
   (`package.json` of omega-core has no `bin`). TypeDawn's code keeps the library calls below; the CLI is
   used where a recipe's command is the point. CI runs `omega subagent replay-compare --baseline <id>
@@ -72,7 +76,7 @@ All TypeScript, ESM, Node 24, run with native type stripping (`node src/cli.ts`)
 | `src/schedule.ts` | `schedule.json` handling, `runDueOmegaDurableTaskSchedules` tick, `lastRunAt` advance |
 | `src/shift-queue.ts` | `DurableRunController` over `runs/omega/runs.sqlite`: `claimNext`, `complete`, `fail` |
 | `src/surveyor/survey.ts` | Lists files, import graph, leaves-first order, PR skip, writes `plan.json` |
-| `src/surveyor/baselines.ts` | Collects baseline numbers (counts, `any`, suppressions, type coverage, tests, tsc, Sonar) |
+| `src/surveyor/baselines.ts` | Collects baseline numbers (counts, `any`, suppressions, typedFileShare, tests, tsc, Sonar) |
 | `src/plan.ts` | `plan.json` types, validation, freeze (write once, then read-only) |
 | `src/shift/workflow.ts` | Builds the SHIFT workflow from `plan.json`; checkpoint saver; resume |
 | `src/shift/file-step.ts` | The per-file state machine behind each `file:<slug>` tool |
@@ -115,7 +119,7 @@ All TypeScript, ESM, Node 24, run with native type stripping (`node src/cli.ts`)
 { "version": 1, "night": "2026-12-19", "target": {"path","fork","baseBranch","headSha"},
   "createdAt": ISO, "planHash": sha256 of the files array,
   "caps": {"maxFiles": n, "spendUsd": n, "retryCap": 2, "fileTimeoutMs": n},
-  "baselines": {"jsFiles","tsFiles","anyCount","suppressions","typeCoverage",
+  "baselines": {"jsFiles","tsFiles","anyCount","suppressions","typedFileShare",
                 "tests":{"passed","failed"},"typecheck":{"errors"},"sonar":{"issues"|null}},
   "skipped": [{"path","reason":"open-pr","pr":"url"}],
   "files": [{"index","path","slug","folder","ext":"js|jsx","imports":[paths],"order":n}] }

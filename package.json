@@ -7,16 +7,17 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "survey": "node src/cli.ts survey",
     "check:identity": "node scripts/check-identity.ts",
     "test": "vitest run --coverage"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
-    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@future-agi/omega-core": "^1.5.0"
+    "@future-agi/omega-core": "^1.5.0",
+    "typescript": "6.0.3"
   }
 }

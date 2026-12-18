@@ -7,6 +7,7 @@ import {
   getNullableInteger,
   getNumber,
   getObject,
+  getStringArray,
   isObject,
   type JsonObject,
 } from "./validate.ts";
@@ -25,6 +26,8 @@ export interface ShiftConfig {
   fileTimeoutMs: number;
   nightlySpendCapUsd: number;
   maxFiles: number | null;
+  include: string[];
+  exclude: string[];
 }
 
 const WHERE = "shift";
@@ -59,6 +62,8 @@ export function parseShiftConfig(raw: unknown, home: string = homedir()): ShiftC
     fileTimeoutMs: getInteger(shift, "fileTimeoutMs", WHERE, 1),
     nightlySpendCapUsd: getNumber(shift, "nightlySpendCapUsd", WHERE),
     maxFiles: getNullableInteger(shift, "maxFiles", WHERE, 1),
+    include: getStringArray(shift, "include", WHERE),
+    exclude: getStringArray(shift, "exclude", WHERE),
   };
 }
 

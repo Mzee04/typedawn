@@ -17,6 +17,16 @@
     "retryCap": 2,
     "fileTimeoutMs": 900000,
     "nightlySpendCapUsd": 40,
-    "maxFiles": null
+    "maxFiles": null,
+    "include": ["client/**", "server/**"],
+    "exclude": [
+      "**/*.test.*",
+      "**/*.spec.*",
+      "**/__tests__/**",
+      "**/__mocks__/**",
+      "**/*.stories.*",
+      "server/migrations/**",
+      "server/scripts/**"
+    ]
   }
 }
