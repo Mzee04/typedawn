@@ -1,0 +1,7 @@
+{
+  "name": "TypeDawn",
+  "tagline": "Typed by Morning",
+  "track": "Night Shift",
+  "description": "TypeDawn: the nightly crew that turns JavaScript into real TypeScript, proves every file still behaves the same, and leaves small pull requests for review by morning.",
+  "identityFiles": ["README.md"]
+}
