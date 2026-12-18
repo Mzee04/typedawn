@@ -1,0 +1,350 @@
+# TypeDawn architecture (plan, no code yet)
+
+TypeDawn converts one target repo's JavaScript to TypeScript each night, one file at a time, on a fork.
+Surveyor picks files, Converter has Tirion add types in a per-file worktree, Verifier proves the result
+without a model, Reporter writes the morning report from the ledger. Omega schedules, checkpoints,
+hands work off and recovers it. The shift never asks a model to decide anything.
+
+## 0. Findings from checking Omega 1.5.0 (read first)
+
+Installed: `@future-agi/omega-core@1.5.0` (`node_modules/@future-agi/omega-core`). Only that package
+is installed; nothing from the `@omega` scope. Recipes import `@omega/core`; here every import is
+`@future-agi/omega-core`. Checked against `dist/*.d.ts`:
+
+- **No `omega` CLI binary ships in omega-core** (`package.json` has no `bin`). Recipes 41 and 52 use
+  `omega durable-task due-run`, `omega worker`, `omega agent-mailbox`, `omega workers recovery-plan`.
+  Design around it: use the library equivalents below. If `-sdk` later exposes the CLI, it is optional.
+- `runDueOmegaDurableTaskSchedules`, `DurableRunDueTaskScheduler`, `DurableRunController`,
+  `SqliteDurableRunStore` exist as in the how-to. `DurableRunController` has `claimNext`, `complete`,
+  `fail`, `submit`, `submitIfAbsent` (`runs.d.ts`, `durable-task.d.ts`, `sqlite.d.ts`).
+- `SqliteDurableRunStore.open(path)` is async; call `close()` at the end of each command.
+- Nothing advances the schedule's `lastRunAt`; the tick must (how-to step 3). It advances after a
+  failed night too, so a failed night is not requeued; `typedawn shift --night <id>` reruns by hand.
+- Recovery exists as library functions: `createOmegaWorkerRecoveryPlanFromSessions`,
+  `omegaWorkerRecoveryPlanToJson`, `parseOmegaWorkerRecoveryPlan`, `applyOmegaWorkerRecoveryPlan`,
+  `recoveryRedeliveryId` (`worker-recovery-plan.d.ts`, `worker-recovery-execution.d.ts`). The exact
+  shape of `OmegaWorkerRecoveryExecutionDeps` and of `OmegaInteractiveWorkerSession` is read in build
+  step 7 before code is written (not fully read yet).
+- Mailbox: `FileAgentMailboxStore(filePath)` with `saveSession`, `appendDelivery`, `listDeliveries`,
+  `claimNextDelivery(filter, claimer, options)`, `acknowledgeDelivery(id, {status, by, summary,
+  evidenceRefs})`, `snapshot` (`agent-mailbox.d.ts`). The `.wal.jsonl` is written by
+  `agent-mailbox-wal` next to the store file; build step 6 confirms its path with a test.
+  `AgentMailboxDeliveryFilter` has `threadId`, `toId`, `statuses`, `availableOnly`.
+- Workflow: `defineWorkflow({id,name,steps})` returns an `OmegaWorkflow` whose `.workflow` is what
+  the runner takes (recipe 39); `toolStep(id, toolName, {arguments, retry})`; `AgentWorkflowRunner`
+  `{runtime, onEvent}` with `run(workflow, {input})` and `resume(workflow, {input}, {checkpoint})`
+  (`workflow.d.ts`). `workflow.checkpointed` is a stream event kind; the runner awaits `onEvent`.
+  A resume refuses a changed graph unless `allowGraphChange` (graph fingerprint), so rebuilding from the
+  same frozen `plan.json` matters. Tool nodes use a tool journal: a started-but-unfinished
+  non-idempotent tool is refused on resume, so each file tool is declared idempotent and checked in
+  build step 4 against `RuntimeJournalOptions`.
+- Subagents: `createShellSubagentProfile({id,command,args,env,timeoutMs})`, `LocalSandbox({mode:"local",
+  root, inheritEnv:false, confineShell, extraWritablePaths, secretEnv})`, `SubagentSupervisor({store,
+  supervisorId})` with `start`, `wait`, `cancel`, `sweepStaleSessions`, `FileSubagentSessionStore(path)`
+  (`subagents.d.ts`, `sandbox.d.ts`). `SubagentRunInput` has `task`, `stdin`, `timeoutMs`, `cwd`,
+  `env`, `metadata`. **`createShellSubagentProfile` has no `args` per call**, so `--resume <id>` is a
+  new profile built per attempt. The brief's "CLI subagent" is this shell profile running `tirion`.
+- Spend: `createSpendBudgetLedger({policy})` and `createSpendBudgetedModelProvider` exist but price
+  model calls Omega makes itself. Tirion's cost is outside Omega's model path, so the nightly cap is
+  TypeDawn's own counter over `spend` ledger events (`spend-budget.d.ts` checked). Recipe 09 is used
+  only for its idea.
+- `echoModel(id?)` exists in `framework.d.ts`; `createOmega`, `tool`, `OmegaRuntime`,
+  `ProviderRegistry`, `ToolRegistry` exist. The durable-run controller's runtime is `new OmegaRuntime({
+  providers: new ProviderRegistry().register(echoModel()) })`.
+- Not verified here (network and Tirion flags): Tirion's own CLI flags are taken from the brief and
+  confirmed against `tirion --help` in build step 5. SonarQube MCP tool names are confirmed when the
+  token exists.
+
+## 1. Modules
+
+All TypeScript, ESM, Node 24, run with native type stripping (`node src/cli.ts`). Erasable syntax only.
+
+| Path | Purpose |
+| --- | --- |
+| `src/cli.ts` | Parses `tick`, `shift`, `recover`, `report`, `demo`; calls the modules below |
+| `src/config.ts` | Loads `typedawn.config.json` (target path, Node 18 bin dir, caps, supervisor id) |
+| `src/paths.ts` | Computes `runs/<night>/...` and `~/typedawn-work/<night>/<slug>` paths, file slugs |
+| `src/ledger.ts` | Append-only JSONL ledger with fsync before returning; typed event union; reader |
+| `src/atomic.ts` | Write temp file plus rename; JSON read helpers |
+| `src/exec.ts` | Runs commands (git, gh, npm, tsc) with a clean env and the target's Node 18 on PATH |
+| `src/schedule.ts` | `schedule.json` handling, `runDueOmegaDurableTaskSchedules` tick, `lastRunAt` advance |
+| `src/shift-queue.ts` | `DurableRunController` over `runs/omega/runs.sqlite`: `claimNext`, `complete`, `fail` |
+| `src/surveyor/survey.ts` | Lists files, import graph, leaves-first order, PR skip, writes `plan.json` |
+| `src/surveyor/baselines.ts` | Collects baseline numbers (counts, `any`, suppressions, type coverage, tests, tsc, Sonar) |
+| `src/plan.ts` | `plan.json` types, validation, freeze (write once, then read-only) |
+| `src/shift/workflow.ts` | Builds the SHIFT workflow from `plan.json`; checkpoint saver; resume |
+| `src/shift/file-step.ts` | The per-file state machine behind each `file:<slug>` tool |
+| `src/handoff/mailbox.ts` | `FileAgentMailboxStore` wrapper: delegate, claim, status, hand to verifier, ack |
+| `src/handoff/sessions.ts` | Saves delegated-work sessions after every turn for recovery |
+| `src/converter/worktree.ts` | `git worktree add`, pure `git mv` commit, cleanup, reset on redo |
+| `src/converter/tirion.ts` | Builds the Tirion profile, runs it under `SubagentSupervisor`, parses `result-json` |
+| `src/converter/prompt.ts` | The task text sent to Tirion (rules, file, previous errors) |
+| `src/verifier/types-only.ts` | Type strip, Prettier compare, AST compare, runtime-emit refusal |
+| `src/verifier/tsc.ts` | Runs the target's `npm run typecheck`, parses errors |
+| `src/verifier/tests.ts` | Maps file to affected tests, runs Jest |
+| `src/verifier/sonar.ts` | Sonar issues on changed lines (MCP or Web API); skipped note without a token |
+| `src/verifier/verdict.ts` | Combines checks into accept, reject (errors) or park (reason) |
+| `src/spend.ts` | Reads Tirion cost and tokens, keeps the nightly total, signals the cap |
+| `src/recover.ts` | Sweep, recovery plan, apply, resume (section 7) |
+| `src/reporter/report.ts` | Builds `morning-report.md` from the ledger only |
+| `src/reporter/prs.ts` | Groups accepted files by folder, prepares PR branches and bodies (no opening yet) |
+| `src/demo/kill-test.ts` | Tiny-repo demo that kills the shift and resumes |
+| `test/**` | One test file per module, vitest; fixtures under `test/fixtures/` |
+
+## 2. Omega APIs used
+
+| API | Where used | Checked in |
+| --- | --- | --- |
+| `runDueOmegaDurableTaskSchedules`, `OmegaDurableTaskSchedule` | tick | `durable-task.d.ts` |
+| `DurableRunDueTaskScheduler`, `DurableRunController` (`submit`, `claimNext`, `complete`, `fail`) | queue and claim | `runs.d.ts` |
+| `SqliteDurableRunStore.open` | `runs/omega/runs.sqlite` | `sqlite.d.ts` |
+| `OmegaRuntime`, `ProviderRegistry`, `ToolRegistry`, `echoModel`, `tool` | controller runtime, file tools | `runtime.d.ts`, `framework.d.ts` |
+| `defineWorkflow`, `inputStep`, `toolStep`, `outputStep` | SHIFT workflow | `framework.d.ts` |
+| `AgentWorkflowRunner.run/resume`, `workflow.checkpointed` | execution and resume | `workflow.d.ts` |
+| `FileAgentMailboxStore` | handoffs | `agent-mailbox.d.ts` |
+| `createShellSubagentProfile`, `SubagentSupervisor`, `FileSubagentSessionStore`, `sweepStaleSessions` | Tirion runs | `subagents.d.ts` |
+| `LocalSandbox` (`confineShell`, `extraWritablePaths`, `secretEnv`, `inheritEnv:false`) | Tirion isolation | `sandbox.d.ts` |
+| `createOmegaWorkerRecoveryPlanFromSessions`, `applyOmegaWorkerRecoveryPlan`, `recoveryRedeliveryId` | recovery | `worker-recovery-*.d.ts` |
+
+## 3. Data formats
+
+### `runs/<night>/plan.json` (frozen once)
+```
+{ "version": 1, "night": "2026-12-19", "target": {"path","fork","baseBranch","headSha"},
+  "createdAt": ISO, "planHash": sha256 of the files array,
+  "caps": {"maxFiles": n, "spendUsd": n, "retryCap": 2, "fileTimeoutMs": n},
+  "baselines": {"jsFiles","tsFiles","anyCount","suppressions","typeCoverage",
+                "tests":{"passed","failed"},"typecheck":{"errors"},"sonar":{"issues"|null}},
+  "skipped": [{"path","reason":"open-pr","pr":"url"}],
+  "files": [{"index","path","slug","folder","ext":"js|jsx","imports":[paths],"order":n}] }
+```
+`slug` = path with `/` replaced by `__`, extension dropped. `files` is leaves first. Once written
+(temp plus rename, then chmod read-only), the workflow is rebuilt from it every time and never
+recomputed; `planHash` is stored in the ledger and in every checkpoint file.
+
+### `runs/<night>/ledger.jsonl`
+One JSON object per line: `{"ts": ISO, "night", "type", "file"?, "seq": n, ...fields}`. Written with
+`appendFile` plus `fsync` before the action it records continues (write-ahead for `started`,
+`renamed`, `tirion_session`, `pr_opened`; after for outcomes). `seq` is a per-night counter.
+
+| type | extra fields |
+| --- | --- |
+| `queued` | `planHash`, `files` (count), `runId` (durable run id) |
+| `started` | `attempt`, `worktree`, `branch` |
+| `renamed` | `from`, `to`, `commit` (pure `git mv` sha) |
+| `tirion_session` | `sessionId`, `attempt`, `resumed`, `subagentSessionId`, `exitStatus` |
+| `sonar_finding` | `rule`, `line`, `severity`, `message` |
+| `rejected` | `attempt`, `check` (types-only, tsc, tests, sonar), `errors[]` |
+| `retry` | `attempt`, `resumeSession` |
+| `proof` | `check`, `ok`, `detail` (hashes of both formatted sides, AST digest) |
+| `accepted` | `commit`, `proofs[]`, `diffStat` |
+| `parked` | `reason` (code), `detail` |
+| `killed` | `signal`, `phase` (written by the demo and the recover command, not the dead process) |
+| `resumed` | `fromCheckpoint` (superstep), `completed[]`, `redo` (file or null) |
+| `redelivered` | `original`, `copy`, `planFingerprint` |
+| `pr_opened` | `folder`, `url`, `files[]` (later) |
+| `spend` | `usd`, `inputTokens`, `outputTokens`, `nightTotalUsd`, `capUsd` |
+| `shift_finished` | `status` (`done`, `capped`, `failed`) |
+| `check_skipped` | `check`, `reason` (for example `no-sonar-token`) |
+
+### Per-file audit `runs/<night>/files/<slug>.json`
+Rewritten atomically after each state change: `{path, slug, state, attempts:[{n, tirionSessionId,
+costUsd, tokens, checks:[{name, ok, errors[]}], startedAt, endedAt}], verdict, commit, parkReason,
+mailbox:{sessionId, deliveryId, copyId}}`.
+
+### Checkpoint `runs/<night>/checkpoint.json`
+`{ "planHash", "workflowRunId", "savedAt", "checkpoint": <AgentWorkflowCheckpoint verbatim> }` written
+to `checkpoint.json.tmp`, then renamed, on every `workflow.checkpointed` event before the next step.
+`checkpoints.jsonl` keeps one summary line per checkpoint (phase, superstep, nextNodeIds).
+
+### Everything committed under `runs/`
+`runs/omega/runs.sqlite`, `runs/<night>/{plan.json,ledger.jsonl,checkpoint.json,checkpoints.jsonl,
+morning-report.md,files/,subagent-sessions.json,mailbox.json,mailbox.json.wal.jsonl,
+delegated-work.json,recovery/plan.json,recovery/execution.json}`. Scratch (worktrees) lives only under
+`~/typedawn-work/`.
+
+## 4. Schedule and queue
+
+- Cron: `*/15 * * * * cd ~/typedawn && flock -n .tick.lock node src/cli.ts tick >> runs/tick.log 2>&1`
+  (macOS has no `flock`; use `shlock` or a lock-directory check in `tick` itself).
+- `typedawn tick`: open the SQLite store, build the controller (echo runtime), a
+  `DurableRunDueTaskScheduler` whose `resolveRun` returns an echo-model agent `typedawn-shift` with
+  input `{night: <epochId>}`, call `runDueOmegaDurableTaskSchedules({schedules, queue, now})` with
+  `schedule.json` (`cadence: daily`, `lastRunAt`). The epoch key makes the night queue once even when
+  cron fires twice. Log `queued` only when `counts.queued > 0`.
+- Then `controller.claimNext()`. If a run is claimed: survey (if no `plan.json` yet), run the SHIFT
+  workflow, then `complete(id, ...)` or `fail(id, error)`. Advance `lastRunAt` to the run's
+  `durableTaskScheduleDueState.nextRunAt` after `complete`.
+- A run left `running` by a dead tick is taken back by `claimNext({recoverStaleAfterMs})` set above the
+  longest shift (default 10 h); `typedawn recover` also does it explicitly.
+- `maxAttempts` on the scheduler is 1: a failed shift is not requeued by cron; rerun with `shift`.
+
+## 5. SHIFT workflow
+
+`defineWorkflow({id:"typedawn-shift:<night>", name, steps:[inputStep(), ...files.map(f =>
+toolStep("file:"+f.slug, "typedawn_file", {arguments:{slug:f.slug}})), toolStep("report",
+"typedawn_report", {}), outputStep()]})`, then `.workflow`. Steps run in order, one per superstep,
+so a checkpoint follows every file. `typedawn_file` is one registered tool taking `slug`; the plan is
+loaded from `plan.json` (not passed in the graph) and its hash is checked. The step id includes the
+slug so the graph fingerprint changes if the plan changes, which is wanted: a changed plan is a new
+night. Tool retries are off (`retry` unset); retries are the verifier loop (cap 2), not Omega's.
+
+Runner: `new AgentWorkflowRunner({runtime, onEvent: checkpointSaver})`. The saver awaits the
+atomic write. Start: `runner.run(workflow, {input:{night}})`. Restart: read `checkpoint.json`, verify
+`planHash`, `runner.resume(workflow, {input: checkpoint.state.input}, {checkpoint})`. Finished files
+are not re-run; the file in flight re-runs, so the file step must be idempotent (section 6).
+
+Stop on cap: the file step reads the ledger total before starting; at or over `spendUsd` it returns a
+`capped` output without doing work for all remaining files (cheap steps), the ledger gets
+`shift_finished` with `capped`, and `report` still runs.
+
+## 6. Per-file state machine and idempotency
+
+States: `pending -> delegated -> claimed -> renamed -> typing -> verifying -> accepted | parked`, with
+`verifying -> rejected -> typing` (retry) at most twice. Terminal: `accepted`, `parked`. Every
+transition writes the audit file and a ledger line first.
+
+1. `pending`: read the audit file. If terminal, return its result unchanged (idempotent re-entry).
+2. `delegated`: find an open delegation for this file (`listDeliveries({threadId: path, statuses:
+   ["pending","claimed"]})`). If one exists, wait for it (poll the claim and ack states) instead of
+   sending a second. Else `appendDelivery` from `agent:surveyor` to `agent:converter`,
+   `intent:"delegation"`, `threadId` = file path, `requiresAck:true`. Ledger `queued` is per night, not per file.
+3. `claimed`: converter `claimNextDelivery({toId:"agent:converter", threadId:path}, converter)`, sends a
+   `status` message, saves the delegated-work session.
+4. `renamed`: worktree `~/typedawn-work/<night>/<slug>` on branch `typedawn/<night>/<slug>`. If the
+   worktree exists, `git reset --hard` it to the base sha and remove untracked files, then redo.
+   First commit is a pure `git mv` (`git diff -M100%` must show a 100% rename). Ledger `renamed`.
+5. `typing`: Tirion runs with the task on stdin (section 8). Attempt 1 starts a new session; a retry
+   uses `--resume <session_id>` with the exact verifier errors. Ledger `tirion_session`, then `spend`.
+6. `verifying`: hand to `agent:verifier` (a `handoff` message on the same thread). Checks run in order
+   and stop at the first failure: types-only, `tsc`, tests, Sonar. Ledger `proof` per check.
+7. Verdict: accept (commit on the branch, mailbox ack `handled` with `evidenceRefs` = ledger seq refs,
+   ledger `accepted`), reject (ledger `rejected` then `retry`, back to 5; at the third rejection park),
+   or park (ack `rejected`, ledger `parked` with a reason code: `runtime-change`, `retry-cap`,
+   `tirion-timeout`, `tirion-failed`, `spend-cap`, `needs-human`).
+
+Idempotency rules: (a) a terminal audit file short-circuits; (b) the worktree is rebuilt from base
+every time the step restarts before `accepted`, so half-typed files never survive; (c) a Tirion
+session id found in the audit file for the current attempt means resume it (`--resume`), not start
+another, and its cost is not logged twice (spend events carry `sessionId` and `attempt`; the total
+dedups on that pair); (d) mailbox sends use a deterministic delivery id `hash(night, path, attempt)`;
+(e) ledger lines carry `seq` and recovery skips an event whose `(type,file,attempt)` already exists
+when it is a re-written state transition; (f) PR work never runs inside file steps.
+
+## 7. Crash and resume, step by step
+
+`typedawn recover --night <id>` (also run automatically at the start of `shift` and `tick` when a
+checkpoint exists without `shift_finished`):
+
+1. Open `ledger`; append `resumed` after the steps below finish.
+2. Create `SubagentSupervisor({store: FileSubagentSessionStore(...), supervisorId: "typedawn-converter"})`
+   (fixed id), call `sweepStaleSessions("typedawn restart")`. Sessions of the dead process are marked
+   failed or cancelled; ledger notes it.
+3. Build recovery sessions from `delegated-work.json` and run
+   `createOmegaWorkerRecoveryPlanFromSessions(sessions, {at})`; write `recovery/plan.json`
+   (`omegaWorkerRecoveryPlanToJson`). The plan is read-only; print its decisions.
+4. `applyOmegaWorkerRecoveryPlan(plan, deps)` (deps are the mailbox store and session store, shape
+   confirmed in build step 7). It re-delivers claimed-but-unacknowledged work once (idempotent:
+   a second apply reports `alreadyRedelivered`). Write `recovery/execution.json`. Ledger `redelivered`
+   with `recoveryRedeliveryId`.
+5. Close the original delivery as superseded: `acknowledgeDelivery(original, {status:"handled",
+   by: converter, summary:"superseded by <copy>"})`. The restarted converter claims the copy.
+6. Load `checkpoint.json`, verify `planHash` equals `plan.json`, rebuild the workflow from `plan.json`,
+   `runner.resume(...)`. The next step is the file that was in flight; it finds the redelivered open
+   delegation and claims it instead of sending another (rule in section 6 step 2).
+7. Tirion for that file resumes its saved session (`--resume`) if the audit file names one and it is not
+   past the attempt cap; otherwise starts fresh. Worktree reset (section 6 step 4).
+8. If `runs.sqlite` still shows the run `running`, `claimNext({recoverStaleAfterMs})` takes it back; the
+   tick then continues and calls `complete` or `fail`.
+
+Torn writes: `checkpoint.json` and the audit files use temp plus rename; the ledger tolerates a torn
+last line (reader drops an unparseable final line and logs it).
+
+## 8. Converter: Tirion as a supervised subagent
+
+- Profile per attempt: `createShellSubagentProfile({id:"tirion", command: tirionBin, args:["--format",
+  "result-json","--prompt-permission-mode","fail-on-ask","--timeout",secs, ...(resume ? ["--resume",id] : [])],
+  timeoutMs})`. Task text goes in `stdin` of `SubagentRunInput`. (The brief lists `--prompt`; since the
+  task is on stdin, `--prompt` is dropped unless `tirion --help` says stdin needs it: build step 5.)
+- Sandbox: `new LocalSandbox({mode:"local", root: worktree, inheritEnv:false, confineShell:"auto",
+  extraWritablePaths:["~/.tirion"], secretEnv:[names Tirion needs]})`. Pass only what Tirion needs
+  (the Claude plan credential variable and `HOME`); never pass `GH_TOKEN` or the Sonar token.
+- Worktrees live under `~/typedawn-work/`, never `/tmp` or `$TMPDIR`.
+- Result: parse `result-json` for session id, cost and tokens; write `tirion_session` and `spend`
+  ledger lines; the supervisor session is saved in `runs/<night>/subagent-sessions.json`.
+- The prompt tells Tirion: types only, no runtime changes, no enums, namespaces or parameter
+  properties, no `any` unless unavoidable, no `@ts-nocheck`, only edit the renamed file (and a
+  declaration file if essential), include previous verifier errors on a retry.
+
+## 9. Verifier details
+
+- Types-only: strip with `ts.transpileModule` (`target` ESNext, `jsx: preserve`, no downlevel) or
+  `ts-blank-space` (choose in build step 8 by which keeps JS byte-close). Format the stripped output and
+  the original JS with Prettier (target's config). They must be equal. Also parse both to ESTree/TS AST
+  and compare after removing type nodes. Refuse before comparing if the TS AST contains `enum`,
+  `namespace`/`module`, parameter properties, `import =`, `export =`, or decorators: park
+  `runtime-change`. Equal-after-strip is a hard requirement; a diff is a `rejected` with the first
+  differing hunk.
+- `tsc`: `npm run typecheck` in the worktree with Node 18; reject with errors filtered to the changed
+  file plus errors newly introduced elsewhere (compared to the baseline error set).
+- Tests: affected area = tests in the same folder or importing the file (import graph from the plan),
+  run with `npx jest <paths>`; if none are found, run the folder's tests; log which.
+- Sonar: issues on changed lines only (diff against base); `check_skipped` with `no-sonar-token` while
+  the token is unset; findings become `sonar_finding` lines and a reject if the severity is above the
+  configured threshold.
+- Verdict: accept when all ran checks pass; reject with the exact messages for the first failing check
+  (up to 2 retries); park on a runtime change, spend cap, Tirion failure or retry cap.
+
+## 10. Node versions
+
+The target's checks run with `PATH=~/.nvm/versions/node/v18.20.8/bin:$PATH` set only inside
+`src/exec.ts` for commands whose cwd is the target worktree (`npm`, `npx`, `jest`, `tsc`). TypeDawn
+itself runs on Node 24. The target's `node_modules` is installed once per night in the base checkout
+and linked into worktrees by symlink (dependencies are never part of a commit). Tirion gets the same
+Node 18 on its PATH so it can run `npm run typecheck` itself.
+
+## 11. Commands
+
+- `typedawn tick [--now iso]`: schedule, claim, run the shift if a run was claimed. Cron entry point.
+- `typedawn shift --night <id> [--resume] [--max-files n]`: survey if needed, run or resume the shift
+  directly, bypassing the schedule (a failed night is rerun this way).
+- `typedawn recover --night <id>`: sections 7 steps 1 to 8, without running further steps (`--run` continues).
+- `typedawn report --night <id>`: regenerate `morning-report.md` from the ledger.
+- `typedawn demo kill-test [--dir d]`: builds a tiny fixture repo (3 JS files with imports), runs a shift
+  with a stub converter in place of Tirion (`--real-tirion` uses it), kills the shift process with SIGKILL
+  once the second file is in flight, runs `recover`, finishes, and prints: files accepted before the kill,
+  file redone, copy delivered once, no file converted twice (ledger counts), report written.
+
+## 12. Reporter
+
+`morning-report.md` is built only from `ledger.jsonl` and the audit files: counts (queued, accepted,
+parked, rejected attempts, retries), per-folder tables, park reasons, `any`/suppression deltas from
+the baselines in `plan.json` and the post-run values recorded in the ledger, Tirion spend per file
+and total, skipped checks, kill and resume events. A test recomputes every number from the ledger and
+asserts they match the text. PR preparation: for each folder whose planned files are all accepted,
+cherry-pick the accepted commits onto `typedawn/<night>/<folder>` from the base; open nothing yet
+(`pr_opened` is emitted later, only against the fork).
+
+## 13. Left out on purpose
+
+Opening pull requests; the Sonar token and live MCP calls (code is written against a stub); a model for
+any decision; Omega's `-sdk` and `-memory` packages; parallel files (one at a time keeps Tirion's plan
+use simple); automatic `any` removal passes; JSX-heavy test files and files the survey marks as test
+files; Windows; multi-repo targets; non-JS files; installing from the `@omega` scope.
+
+## 14. Build order (each session ends with `npm test` and `npm run typecheck` green)
+
+1. Config, paths, atomic writes, ledger (fsync, torn tail reader). Tests with temp dirs under the workspace.
+2. Plan types, validation and freezing; leaves-first ordering on a fixture import graph.
+3. Surveyor: file listing, `gh` PR skip (stubbed exec), baselines collector against a fixture repo.
+4. Shift workflow with a fake file tool and checkpoint saver; resume test with a kill between files;
+   confirm tool journal behaviour on resume (section 0).
+5. Converter: worktree, pure `git mv` commit, Tirion profile with a fake `tirion` script; confirm
+   Tirion's real flags with `--help`.
+6. Mailbox handoff and delegated-work sessions; confirm the `.wal.jsonl` path; open-delegation wait test.
+7. Recovery: sweep, plan, apply, redelivered once; read the deps types in the `.d.ts` first.
+8. Verifier: types-only (choose the stripper), tsc, tests, Sonar stub, verdict and retry loop with cap 2.
+9. Spend cap and ledger spend dedup; capped shift still reports.
+10. Tick and schedule (`lastRunAt`, double firing gives one run), `shift`, `recover`, `report` commands.
+11. Reporter and per-folder PR branch preparation.
+12. The kill-test demo, real run on the target fork for one file, then commit `runs/`.
