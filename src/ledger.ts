@@ -1,0 +1,186 @@
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, writeSync } from "node:fs";
+import { dirname } from "node:path";
+import { writeTextAtomic } from "./atomic.ts";
+
+export type CheckName = "types-only" | "tsc" | "tests" | "sonar";
+export type ParkReason =
+  | "runtime-change"
+  | "retry-cap"
+  | "tirion-timeout"
+  | "tirion-failed"
+  | "provider-unavailable"
+  | "spend-cap"
+  | "needs-human";
+export type ShiftStatus = "done" | "capped" | "failed" | "provider-down";
+
+interface Payloads {
+  queued: { planHash: string; files: number; runId: string };
+  started: { attempt: number; worktree: string; branch: string };
+  renamed: { from: string; to: string; commit: string };
+  tirion_session: {
+    sessionId: string;
+    attempt: number;
+    resumed: boolean;
+    subagentSessionId: string;
+    exitStatus: number | string;
+  };
+  sonar_finding: { rule: string; line: number; severity: string; message: string };
+  rejected: { attempt: number; check: CheckName; errors: string[] };
+  retry: { attempt: number; resumeSession: string | null };
+  proof: { check: CheckName; ok: boolean; detail: Record<string, string> };
+  accepted: { commit: string; proofs: string[]; diffStat: string };
+  parked: { reason: ParkReason; detail: string };
+  killed: { signal: string; phase: string };
+  resumed: { fromCheckpoint: number; completed: string[]; redo: string | null };
+  redelivered: { original: string; copy: string; planFingerprint: string };
+  pr_opened: { folder: string; url: string; files: string[] };
+  spend: {
+    sessionId: string;
+    attempt: number;
+    usd: number;
+    inputTokens: number;
+    outputTokens: number;
+    nightTotalUsd: number;
+    capUsd: number;
+  };
+  provider_retry: { attempt: number; retry: number; exitCode: number; waitMs: number };
+  shift_finished: { status: ShiftStatus };
+  check_skipped: { check: CheckName; reason: string };
+}
+
+export type LedgerType = keyof Payloads;
+
+/** An event as callers describe it: the ledger adds `ts`, `night` and `seq`. */
+export type NewLedgerEvent = {
+  [K in LedgerType]: { type: K; file?: string } & Payloads[K];
+}[LedgerType];
+
+export type LedgerEvent = NewLedgerEvent & { ts: string; night: string; seq: number };
+
+const LEDGER_TYPES: readonly string[] = [
+  "queued",
+  "started",
+  "renamed",
+  "tirion_session",
+  "sonar_finding",
+  "rejected",
+  "retry",
+  "proof",
+  "accepted",
+  "parked",
+  "killed",
+  "resumed",
+  "redelivered",
+  "pr_opened",
+  "spend",
+  "provider_retry",
+  "shift_finished",
+  "check_skipped",
+] satisfies LedgerType[];
+
+export interface LedgerRead {
+  events: LedgerEvent[];
+  /** True when an unparseable final line (a torn write) was dropped. */
+  tornTail: boolean;
+  /** The lines that were kept, without their newline. */
+  lines: string[];
+}
+
+function isLedgerEvent(value: unknown): value is LedgerEvent {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record["ts"] === "string" &&
+    typeof record["night"] === "string" &&
+    typeof record["seq"] === "number" &&
+    typeof record["type"] === "string" &&
+    LEDGER_TYPES.includes(record["type"])
+  );
+}
+
+function parseLine(line: string): LedgerEvent | undefined {
+  try {
+    const value: unknown = JSON.parse(line);
+    return isLedgerEvent(value) ? value : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function readLedger(path: string): LedgerRead {
+  if (!existsSync(path)) {
+    return { events: [], tornTail: false, lines: [] };
+  }
+  const lines = readFileSync(path, "utf8").split("\n");
+  if (lines[lines.length - 1] === "") {
+    lines.pop();
+  }
+  const events: LedgerEvent[] = [];
+  let tornTail = false;
+  lines.forEach((line, position) => {
+    const event = parseLine(line);
+    if (event !== undefined) {
+      events.push(event);
+    } else if (position === lines.length - 1) {
+      tornTail = true;
+    } else {
+      throw new Error(`Ledger ${path} has a bad line ${position + 1} in the middle of the file`);
+    }
+  });
+  return { events, tornTail, lines: tornTail ? lines.slice(0, -1) : lines };
+}
+
+export interface LedgerOptions {
+  now?: () => Date;
+}
+
+export class Ledger {
+  readonly path: string;
+  readonly night: string;
+  /** True when opening the ledger dropped a torn final line. */
+  readonly repairedTornTail: boolean;
+  private nextSeq: number;
+  private readonly now: () => Date;
+
+  constructor(path: string, night: string, options: LedgerOptions = {}) {
+    this.path = path;
+    this.night = night;
+    this.now = options.now ?? (() => new Date());
+    mkdirSync(dirname(path), { recursive: true });
+    const existing = readLedger(path);
+    this.repairedTornTail = existing.tornTail;
+    this.nextSeq = (existing.events[existing.events.length - 1]?.seq ?? 0) + 1;
+    this.normalizeFile(existing);
+  }
+
+  append(event: NewLedgerEvent): LedgerEvent {
+    const full = {
+      ts: this.now().toISOString(),
+      night: this.night,
+      seq: this.nextSeq,
+      ...event,
+    } as LedgerEvent;
+    const fd = openSync(this.path, "a");
+    try {
+      writeSync(fd, `${JSON.stringify(full)}\n`);
+      fsyncSync(fd);
+    } finally {
+      closeSync(fd);
+    }
+    this.nextSeq += 1;
+    return full;
+  }
+
+  /** Make sure the file ends right after a whole line, so appends never join a torn one. */
+  private normalizeFile(existing: LedgerRead): void {
+    if (existing.lines.length === 0 && !existing.tornTail) {
+      return;
+    }
+    const clean = existing.lines.length === 0 ? "" : `${existing.lines.join("\n")}\n`;
+    if (existing.tornTail || readFileSync(this.path, "utf8") !== clean) {
+      writeTextAtomic(this.path, clean);
+    }
+  }
+}

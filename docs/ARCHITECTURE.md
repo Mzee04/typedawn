@@ -11,9 +11,11 @@ Installed: `@future-agi/omega-core@1.5.0` (`node_modules/@future-agi/omega-core`
 is installed; nothing from the `@omega` scope. Recipes import `@omega/core`; here every import is
 `@future-agi/omega-core`. Checked against `dist/*.d.ts`:
 
-- **No `omega` CLI binary ships in omega-core** (`package.json` has no `bin`). Recipes 41 and 52 use
-  `omega durable-task due-run`, `omega worker`, `omega agent-mailbox`, `omega workers recovery-plan`.
-  Design around it: use the library equivalents below. If `-sdk` later exposes the CLI, it is optional.
+- **The `omega` CLI exists** as the published package `@future-agi/omega` (1.5.0), not omega-core
+  (`package.json` of omega-core has no `bin`). TypeDawn's code keeps the library calls below; the CLI is
+  used where a recipe's command is the point. CI runs `omega subagent replay-compare --baseline <id>
+  --candidate <id> --store <file> --max-duration-regression-ms 5000 --check` (recipe 52), which gates on
+  `passed`.
 - `runDueOmegaDurableTaskSchedules`, `DurableRunDueTaskScheduler`, `DurableRunController`,
   `SqliteDurableRunStore` exist as in the how-to. `DurableRunController` has `claimNext`, `complete`,
   `fail`, `submit`, `submitIfAbsent` (`runs.d.ts`, `durable-task.d.ts`, `sqlite.d.ts`).
@@ -51,8 +53,8 @@ is installed; nothing from the `@omega` scope. Recipes import `@omega/core`; her
 - `echoModel(id?)` exists in `framework.d.ts`; `createOmega`, `tool`, `OmegaRuntime`,
   `ProviderRegistry`, `ToolRegistry` exist. The durable-run controller's runtime is `new OmegaRuntime({
   providers: new ProviderRegistry().register(echoModel()) })`.
-- Not verified here (network and Tirion flags): Tirion's own CLI flags are taken from the brief and
-  confirmed against `tirion --help` in build step 5. SonarQube MCP tool names are confirmed when the
+- Not verified here (network and Tirion flags): Tirion's own CLI flags are confirmed against
+  `tirion --help` in build step 5. SonarQube MCP tool names are confirmed when the
   token exists.
 
 ## 1. Modules
@@ -144,7 +146,8 @@ One JSON object per line: `{"ts": ISO, "night", "type", "file"?, "seq": n, ...fi
 | `redelivered` | `original`, `copy`, `planFingerprint` |
 | `pr_opened` | `folder`, `url`, `files[]` (later) |
 | `spend` | `usd`, `inputTokens`, `outputTokens`, `nightTotalUsd`, `capUsd` |
-| `shift_finished` | `status` (`done`, `capped`, `failed`) |
+| `provider_retry` | `attempt`, `retry`, `exitCode`, `waitMs` |
+| `shift_finished` | `status` (`done`, `capped`, `failed`, `provider-down`) |
 | `check_skipped` | `check`, `reason` (for example `no-sonar-token`) |
 
 ### Per-file audit `runs/<night>/files/<slug>.json`
@@ -221,7 +224,13 @@ transition writes the audit file and a ledger line first.
 7. Verdict: accept (commit on the branch, mailbox ack `handled` with `evidenceRefs` = ledger seq refs,
    ledger `accepted`), reject (ledger `rejected` then `retry`, back to 5; at the third rejection park),
    or park (ack `rejected`, ledger `parked` with a reason code: `runtime-change`, `retry-cap`,
-   `tirion-timeout`, `tirion-failed`, `spend-cap`, `needs-human`).
+   `tirion-timeout`, `tirion-failed`, `provider-unavailable`, `spend-cap`, `needs-human`).
+
+   Provider drops: when Tirion exits 75, or its stderr says `provider stream failed`, it is not a
+   rejection. Wait 30 s, then 60 s, then 120 s, then rerun with `--resume <same session id>`, at most
+   5 times per attempt, logging a `provider_retry` ledger event each time. After that the file is parked
+   with reason `provider-unavailable`. If three files in a row park that way, the shift stops cleanly with
+   `shift_finished` status `provider-down`.
 
 Idempotency rules: (a) a terminal audit file short-circuits; (b) the worktree is rebuilt from base
 every time the step restarts before `accepted`, so half-typed files never survive; (c) a Tirion
@@ -262,13 +271,21 @@ last line (reader drops an unparseable final line and logs it).
 
 ## 8. Converter: Tirion as a supervised subagent
 
-- Profile per attempt: `createShellSubagentProfile({id:"tirion", command: tirionBin, args:["--format",
-  "result-json","--prompt-permission-mode","fail-on-ask","--timeout",secs, ...(resume ? ["--resume",id] : [])],
-  timeoutMs})`. Task text goes in `stdin` of `SubagentRunInput`. (The brief lists `--prompt`; since the
-  task is on stdin, `--prompt` is dropped unless `tirion --help` says stdin needs it: build step 5.)
+- Profile per attempt: `createShellSubagentProfile({id:"tirion", command: tirionBin, args:["--prompt",
+  "<short instruction>","--access","workspace","--format","result-json","--prompt-permission-mode",
+  "fail-on-ask","--timeout",secs, ...(resume ? ["--resume",id] : [])], timeoutMs})`. Without `--prompt`
+  Tirion opens an interactive session and the night run would hang. The task text still goes in `stdin`
+  of `SubagentRunInput`; Tirion appends piped text to the prompt (verified on 18 Dec: `omega subagent run
+  --command tirion --arg --prompt --arg "..."` with `--task` on stdin returned the right answer).
+- Night runs use `--prompt-permission-mode fail-on-ask`, so Tirion needs explicit allow rules for what it
+  runs in a worktree: reading and editing the one file, `npm run typecheck`, `npx tsc`, `npx jest`.
+  Build step 5 writes them, checks each with `tirion permissions check`, and records a run where a
+  command outside the rules fails the attempt instead of being allowed.
 - Sandbox: `new LocalSandbox({mode:"local", root: worktree, inheritEnv:false, confineShell:"auto",
-  extraWritablePaths:["~/.tirion"], secretEnv:[names Tirion needs]})`. Pass only what Tirion needs
-  (the Claude plan credential variable and `HOME`); never pass `GH_TOKEN` or the Sonar token.
+  extraWritablePaths:["~/.tirion", "~/.claude"], secretEnv:[]})`. Tirion runs on the operator's Claude
+  plan through Claude Code's own sign-in, so no provider key is passed and `secretEnv` stays empty; a
+  Sonar token or `GH_TOKEN` is never passed to Tirion. If `confineShell` is used, `~/.claude` and
+  `~/.tirion` must be writable; build step 5 tests this.
 - Worktrees live under `~/typedawn-work/`, never `/tmp` or `$TMPDIR`.
 - Result: parse `result-json` for session id, cost and tokens; write `tirion_session` and `spend`
   ledger lines; the supervisor session is saved in `runs/<night>/subagent-sessions.json`.
@@ -340,7 +357,9 @@ files; Windows; multi-repo targets; non-JS files; installing from the `@omega` s
 4. Shift workflow with a fake file tool and checkpoint saver; resume test with a kill between files;
    confirm tool journal behaviour on resume (section 0).
 5. Converter: worktree, pure `git mv` commit, Tirion profile with a fake `tirion` script; confirm
-   Tirion's real flags with `--help`.
+   Tirion's real flags with `--help`; write the allow rules for `fail-on-ask`, check each with `tirion
+   permissions check`, record a run where a command outside the rules fails the attempt; test that
+   `~/.claude` and `~/.tirion` are writable under `confineShell`.
 6. Mailbox handoff and delegated-work sessions; confirm the `.wal.jsonl` path; open-delegation wait test.
 7. Recovery: sweep, plan, apply, redelivered once; read the deps types in the `.d.ts` first.
 8. Verifier: types-only (choose the stripper), tsc, tests, Sonar stub, verdict and retry loop with cap 2.

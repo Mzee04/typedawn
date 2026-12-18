@@ -3,5 +3,20 @@
   "tagline": "Typed by Morning",
   "track": "Night Shift",
   "description": "TypeDawn: the nightly crew that turns JavaScript into real TypeScript, proves every file still behaves the same, and leaves small pull requests for review by morning.",
-  "identityFiles": ["README.md"]
+  "identityFiles": ["README.md"],
+  "shift": {
+    "targetPath": "~/typedawn-targets/p5.js-web-editor",
+    "fork": "Mzee04/p5.js-web-editor",
+    "upstream": "processing/p5.js-web-editor",
+    "baseBranch": "develop",
+    "targetNodeBin": "~/.nvm/versions/node/v18.20.8/bin",
+    "tirionBin": "~/.local/bin/tirion",
+    "workRoot": "~/typedawn-work",
+    "runsDir": "runs",
+    "supervisorId": "typedawn-converter",
+    "retryCap": 2,
+    "fileTimeoutMs": 900000,
+    "nightlySpendCapUsd": 40,
+    "maxFiles": null
+  }
 }
