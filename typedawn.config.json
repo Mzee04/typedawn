@@ -18,6 +18,10 @@
     "fileTimeoutMs": 900000,
     "nightlySpendCapUsd": 40,
     "maxFiles": null,
+    "typecheckCommands": [
+      "npx tsc --noEmit --preserveSymlinks -p ./client/tsconfig.json",
+      "npx tsc --noEmit --preserveSymlinks -p ./server/tsconfig.json"
+    ],
     "include": ["client/**", "server/**"],
     "exclude": [
       "**/*.test.*",

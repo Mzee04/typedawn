@@ -39,12 +39,15 @@ interface Payloads {
     sessionId: string;
     attempt: number;
     usd: number;
+    /** What the Claude plan covered (`subscription_covered_usd_micros`); paid is `usd - coveredUsd`. */
+    coveredUsd: number;
     inputTokens: number;
     outputTokens: number;
     nightTotalUsd: number;
     capUsd: number;
   };
   provider_retry: { attempt: number; retry: number; exitCode: number; waitMs: number };
+  quota_wait: { attempt: number; until: string; waitMs: number };
   shift_finished: { status: ShiftStatus };
   check_skipped: { check: CheckName; reason: string };
 }
@@ -76,6 +79,7 @@ const LEDGER_TYPES: readonly string[] = [
   "pr_opened",
   "spend",
   "provider_retry",
+  "quota_wait",
   "shift_finished",
   "check_skipped",
 ] satisfies LedgerType[];

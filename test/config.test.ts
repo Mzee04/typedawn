@@ -20,6 +20,7 @@ const shift = {
   maxFiles: null,
   include: ["client/**"],
   exclude: ["**/__tests__/**"],
+  typecheckCommands: ["npx tsc --noEmit --preserveSymlinks -p ./client/tsconfig.json"],
 };
 
 describe("config", () => {

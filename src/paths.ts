@@ -1,5 +1,5 @@
 import { tmpdir } from "node:os";
-import { extname, join, resolve, sep } from "node:path";
+import { basename, extname, join, resolve, sep } from "node:path";
 
 const NIGHT_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const FORBIDDEN_WORK_ROOTS = ["/tmp", "/private/tmp", "/var/folders"];
@@ -8,6 +8,42 @@ export function nightId(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${date.getFullYear()}-${month}-${day}`;
+}
+
+const DEV_NIGHT_PATTERN = /^dev-(\d{4}-\d{2}-\d{2})(-[a-z0-9]+)*$/;
+export const DEV_RUNS_DIR = "dev-runs";
+
+/** A one-off run id: `dev-` plus a real date, with an optional suffix such as `-b`. */
+export function isDevNight(night: string): boolean {
+  const match = DEV_NIGHT_PATTERN.exec(night);
+  if (match?.[1] === undefined) {
+    return false;
+  }
+  const date = new Date(`${match[1]}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === match[1];
+}
+
+export function assertDevNightId(night: string): string {
+  if (!DEV_NIGHT_PATTERN.test(night) || !isDevNight(night)) {
+    throw new Error(`Invalid dev night id "${night}": one-off runs need dev-YYYY-MM-DD[-suffix]`);
+  }
+  return night;
+}
+
+/** Real nights are YYYY-MM-DD and live in `runs/`; dev ids live only under a `dev-runs` folder. */
+function assertRunId(night: string, runsDir: string): string {
+  if (!isDevNight(night)) {
+    return assertNightId(night);
+  }
+  if (basename(runsDir) !== DEV_RUNS_DIR) {
+    throw new Error(`Dev night "${night}" must not write outside a ${DEV_RUNS_DIR} folder, got "${runsDir}"`);
+  }
+  return night;
+}
+
+/** Where one-off runs write: `<root>/test/.tmp/dev-runs`, never `runs/`. */
+export function devRunPaths(rootDir: string, night: string): RunPaths {
+  return runPaths(join(rootDir, "test", ".tmp"), DEV_RUNS_DIR, assertDevNightId(night));
 }
 
 export function assertNightId(night: string): string {
@@ -66,7 +102,7 @@ export interface RunPaths {
 
 export function runPaths(rootDir: string, runsDir: string, night: string): RunPaths {
   const runs = resolve(rootDir, runsDir);
-  const nightDir = join(runs, assertNightId(night));
+  const nightDir = join(runs, assertRunId(night, runs));
   const mailbox = join(nightDir, "mailbox.json");
   const checkpoint = join(nightDir, "checkpoint.json");
   const recoveryDir = join(nightDir, "recovery");
@@ -104,6 +140,6 @@ export interface WorkPaths {
 }
 
 export function workPaths(workRoot: string, night: string, slug: string): WorkPaths {
-  const nightDir = join(assertSafeWorkRoot(workRoot), assertNightId(night));
+  const nightDir = join(assertSafeWorkRoot(workRoot), isDevNight(night) ? assertDevNightId(night) : assertNightId(night));
   return { nightDir, worktree: join(nightDir, slug), branch: `typedawn/${night}/${slug}` };
 }

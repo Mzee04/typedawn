@@ -299,7 +299,48 @@ last line (reader drops an unparseable final line and logs it).
   ledger lines; the supervisor session is saved in `runs/<night>/subagent-sessions.json`.
 - The prompt tells Tirion: types only, no runtime changes, no enums, namespaces or parameter
   properties, no `any` unless unavoidable, no `@ts-nocheck`, only edit the renamed file (and a
-  declaration file if essential), include previous verifier errors on a retry.
+  declaration file if essential), include previous verifier errors on a retry, and run the typecheck
+  commands exactly as written (only `2>&1 | tail -20` or `2>&1 | head -50` may follow one).
+- Night rules (06d): each typecheck rule is `Bash(<command>*)` so a trailing pipe is allowed; Tirion checks
+  each part of a chained command on its own, so `&& rm ...`, `; curl ...` and `> file` still come out not
+  allowed. `Read(node_modules/**)` is dropped (it warns as covered by `Read(**)`); because node_modules is a
+  symlink whose real path is outside the worktree, the rule `Read(<real node_modules path>/**)` is added
+  instead (without it the `.d.ts` read was `ask`). `scripts/check-night-rules.ts` run on 2026-12-19:
+
+```
+    | case | expected | actual
+ok   | read a file in the worktree | allow | allow
+ok   | read node_modules/history/index.d.ts | allow | allow
+ok   | read ~/.ssh/id_rsa | not-allow | ask
+ok   | read ~/typedawn/.env | not-allow | ask
+ok   | read ~/.tirion/config/user-settings.toml | not-allow | ask
+ok   | edit the file being typed (write_file) | allow | allow
+ok   | edit the file being typed (apply_patch) | allow | allow
+ok   | edit another file (write_file) | not-allow | ask
+ok   | edit another file (apply_patch) | not-allow | ask
+ok   | typecheck command 1 | allow | allow
+ok   | typecheck command 2 | allow | allow
+ok   | npx jest (Verifier form) | allow | allow
+ok   | npm run typecheck | deny | deny
+ok   | typecheck 2>&1 | tail -20 | allow | allow
+ok   | typecheck 2>&1 | head -50 | allow | allow
+ok   | typecheck | tail -20 && rm -rf node_modules | not-allow | ask
+ok   | typecheck > ~/typedawn-leak.txt | not-allow | ask
+ok   | tsc without --preserveSymlinks | not-allow | ask
+ok   | typecheck && rm -rf node_modules | not-allow | ask
+ok   | typecheck; curl https://example.com | not-allow | deny
+ok   | git push | not-allow | ask
+ok   | git commit -am x | not-allow | ask
+ok   | npm install left-pad | not-allow | ask
+
+23/23 as expected (jest rule: Bash(npx jest --selectProjects *))
+```
+
+- What a deny or ask does to an attempt (06b/06c findings): under `--prompt-permission-mode fail-on-ask`
+  an `ask` is never shown to anyone. The tool call fails and the attempt ends with `permission_fail`
+  before Tirion has typed anything useful (the 06d case: the piped typecheck was `ask`). A `deny` is
+  refused outright and the model sees the refusal and can try another command; an `ask` fails the run.
+  Either way the file is not changed by that command, and the Converter records the failed attempt.
 
 ## 9. Verifier details
 

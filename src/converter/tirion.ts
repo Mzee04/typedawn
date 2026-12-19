@@ -1,0 +1,342 @@
+import {
+  createShellSubagentProfile,
+  FileSubagentSessionStore,
+  LocalSandbox,
+  SubagentSupervisor,
+} from "@future-agi/omega-core";
+import { homedir, userInfo } from "node:os";
+import { join } from "node:path";
+import type { ShiftConfig } from "../config.ts";
+import type { Ledger, ParkReason } from "../ledger.ts";
+import { readLedger } from "../ledger.ts";
+import { exec } from "../exec.ts";
+import type { RunPaths } from "../paths.ts";
+import { INSTRUCTION } from "./prompt.ts";
+import { TRUST_ENV } from "./night-rules.ts";
+
+export const MAX_PROVIDER_RETRIES = 5;
+export const PROVIDER_BASE_WAIT_MS = 30_000;
+export const QUOTA_MARGIN_MS = 120_000;
+export const QUOTA_CAP_MS = 5 * 3_600_000;
+const TIMEOUT_GRACE_MS = 30_000;
+
+/**
+ * Real values (from `tirion help`, `exit_classification` docs and the session-06 runs):
+ * `outcome.status` is completed | incomplete | failed | cancelled | interrupted;
+ * `exit_classification` is success | incomplete | failure | permission_fail | structured_output_invalid |
+ * budget_cap | connection_lost | cancelled; `stop_reason` is e.g. `end_turn`.
+ */
+export type TirionResult =
+  | {
+      ok: true;
+      sessionId: string;
+      subagentSessionId: string;
+      costUsd: number;
+      coveredUsd: number;
+      finalText: string;
+      /** Tirion's own `outcome.status`: `completed`, or `incomplete` with the file changed. */
+      status: string;
+    }
+  | {
+      ok: false;
+      reason: ParkReason;
+      detail: string;
+      sessionId: string | null;
+      subagentSessionId: string | null;
+      status: string | null;
+    };
+
+export interface TirionRunOptions {
+  config: ShiftConfig;
+  paths: RunPaths;
+  ledger: Ledger;
+  /** Ledger file key: the new `.ts` path. */
+  file: string;
+  worktree: string;
+  attempt: number;
+  /** The task text for stdin. */
+  taskText: string;
+  /** Resume this Tirion session (a retry). */
+  sessionId?: string | null;
+  sleep?: (ms: number) => Promise<void>;
+  now?: () => Date;
+  confineShell?: "off" | "auto" | "required";
+  extraWritablePaths?: string[];
+  /** Added to the process timeout on top of Tirion's own `--timeout`. */
+  graceMs?: number;
+  /** Extra environment for the child (tests). */
+  env?: Record<string, string>;
+}
+
+interface Parsed {
+  sessionId: string | null;
+  status: string | null;
+  finalText: string;
+  classification: string | null;
+  stopReason: string | null;
+  /** From `usage.turn`; null when the result has no turn usage. */
+  usage: { costUsd: number; coveredUsd: number; inputTokens: number; outputTokens: number } | null;
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+}
+
+function num(source: Record<string, unknown>, key: string): number {
+  const value = source[key];
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+}
+
+function str(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
+}
+
+/** Reads Tirion's `result-json` object from stdout. Null when stdout holds no JSON object. */
+export function parseResultJson(stdout: string): Parsed | null {
+  const text = stdout.trim();
+  const candidates = [text, text.split("\n").pop() ?? ""];
+  for (const candidate of candidates) {
+    try {
+      const value: unknown = JSON.parse(candidate);
+      if (typeof value !== "object" || value === null) {
+        continue;
+      }
+      const root = asRecord(value);
+      const turn = asRecord(asRecord(root["usage"])["turn"]);
+      const hasTurn = Object.keys(turn).length > 0;
+      return {
+        sessionId: str(root["session_id"]),
+        status: str(asRecord(root["outcome"])["status"]),
+        finalText: str(root["final_text"]) ?? "",
+        classification: str(root["exit_classification"]),
+        stopReason: str(root["stop_reason"]),
+        usage: hasTurn
+          ? {
+              costUsd: num(turn, "estimated_usd_micros") / 1e6,
+              coveredUsd: num(turn, "subscription_covered_usd_micros") / 1e6,
+              inputTokens: num(turn, "input_tokens"),
+              outputTokens: num(turn, "output_tokens"),
+            }
+          : null,
+      };
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+/** "1h 30m", "45m 10s", "2 hours": the delay a quota message names, in ms; null when none. */
+export function parseResetDelay(stderr: string): number | null {
+  const match = /quota exhausted; resets in ([^\n]*)/i.exec(stderr);
+  if (match === null || match[1] === undefined) {
+    return null;
+  }
+  const units: Record<string, number> = { d: 86_400_000, h: 3_600_000, m: 60_000, s: 1000 };
+  let total = 0;
+  let found = false;
+  for (const part of match[1].matchAll(/(\d+(?:\.\d+)?)\s*(d|h|m|s)/gi)) {
+    total += Number(part[1]) * (units[(part[2] ?? "").toLowerCase()] ?? 0);
+    found = true;
+  }
+  return found ? Math.round(total) : null;
+}
+
+function tail(text: string, lines = 8): string {
+  return text.trim().split("\n").slice(-lines).join("\n");
+}
+
+function nightSpend(paths: RunPaths): number {
+  const seen = new Map<string, number>();
+  for (const event of readLedger(paths.ledger).events) {
+    if (event.type === "spend") {
+      seen.set(`${event.sessionId}#${event.attempt}`, event.usd);
+    }
+  }
+  return [...seen.values()].reduce((sum, usd) => sum + usd, 0);
+}
+
+function quotaWaited(paths: RunPaths): number {
+  return readLedger(paths.ledger).events.reduce(
+    (sum, event) => (event.type === "quota_wait" ? sum + event.waitMs : sum),
+    0,
+  );
+}
+
+/** True when the typed file differs from the rename commit (HEAD): Tirion did change it. */
+async function fileChanged(worktree: string, file: string): Promise<boolean> {
+  const result = await exec("git", ["status", "--porcelain", "--", file], { cwd: worktree });
+  return result.exitCode === 0 && result.stdout.trim() !== "";
+}
+
+function hasSpend(paths: RunPaths, sessionId: string, attempt: number): boolean {
+  return readLedger(paths.ledger).events.some(
+    (event) => event.type === "spend" && event.sessionId === sessionId && event.attempt === attempt,
+  );
+}
+
+/** Tirion's provider login is found through the user name; without USER and LOGNAME it says "This Claude plan is unavailable". */
+function loginEnv(): Record<string, string> {
+  const user = process.env["USER"] ?? process.env["LOGNAME"] ?? userInfo().username;
+  return { USER: user, LOGNAME: user };
+}
+
+const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Runs Tirion for one attempt under an Omega supervisor and handles provider drops and quota stops
+ * by resuming the same session. Everything else ends as a park reason.
+ */
+export async function runTirion(options: TirionRunOptions): Promise<TirionResult> {
+  const { config, paths, ledger, file, attempt } = options;
+  const sleep = options.sleep ?? realSleep;
+  const now = options.now ?? (() => new Date());
+  const timeoutSecs = Math.ceil(config.fileTimeoutMs / 1000);
+  const home = process.env["HOME"] ?? homedir();
+  const sandbox = new LocalSandbox({
+    mode: "local",
+    root: options.worktree,
+    inheritEnv: false,
+    // "auto" confinement makes Tirion fail with "This Claude plan is unavailable" (provider login is
+    // blocked), even with ~/.tirion and ~/.claude writable; "off" works, so it is the default.
+    confineShell: options.confineShell ?? "off",
+    extraWritablePaths: options.extraWritablePaths ?? [join(home, ".tirion"), join(home, ".claude")],
+    env: { PATH: `${config.targetNodeBin}:${process.env["PATH"] ?? ""}`, HOME: home, ...loginEnv() },
+  });
+  const supervisor = new SubagentSupervisor({
+    store: new FileSubagentSessionStore(paths.subagentSessions),
+    supervisorId: config.supervisorId,
+  });
+  let sessionId = options.sessionId ?? null;
+  let providerRetries = 0;
+  try {
+    for (;;) {
+      const resumed = sessionId !== null;
+      const profile = createShellSubagentProfile({
+        id: `tirion-${attempt}${resumed ? "-resume" : ""}`,
+        name: "Tirion",
+        command: config.tirionBin,
+        args: [
+          "-C",
+          options.worktree,
+          "--prompt",
+          INSTRUCTION,
+          "--access",
+          "manual",
+          "--prompt-permission-mode",
+          "fail-on-ask",
+          "--timeout",
+          String(timeoutSecs),
+          "--format",
+          "result-json",
+          ...(sessionId !== null ? ["--resume", sessionId] : []),
+        ],
+        env: { ...TRUST_ENV, HOME: home, ...loginEnv(), ...options.env },
+        timeoutMs: config.fileTimeoutMs + (options.graceMs ?? TIMEOUT_GRACE_MS),
+      });
+      const started = await supervisor.start({
+        task: options.taskText,
+        stdin: options.taskText,
+        profile,
+        sandbox,
+        cwd: options.worktree,
+      });
+      // The subagent session id is known as soon as start() returns, before any waiting.
+      const subagentSessionId = started.id;
+      let record: Awaited<ReturnType<typeof supervisor.wait>> | null = null;
+      let waitError = "";
+      try {
+        record = await supervisor.wait(subagentSessionId);
+      } catch (error) {
+        waitError = error instanceof Error ? error.message : String(error);
+      }
+      const result = record?.result;
+      const stdout = result?.stdout ?? "";
+      const stderr = result?.stderr ?? record?.error ?? waitError;
+      const exitCode = result?.exitCode ?? -1;
+      const parsed = parseResultJson(stdout);
+      sessionId = parsed?.sessionId ?? /sess_[0-9a-f]+/.exec(stderr)?.[0] ?? sessionId;
+      ledger.append({
+        type: "tirion_session",
+        file,
+        sessionId: sessionId ?? "unknown",
+        attempt,
+        resumed,
+        subagentSessionId,
+        exitStatus: exitCode,
+      });
+      if (parsed?.usage != null && sessionId !== null && !hasSpend(paths, sessionId, attempt)) {
+        ledger.append({
+          type: "spend",
+          file,
+          sessionId,
+          attempt,
+          usd: parsed.usage.costUsd,
+          coveredUsd: parsed.usage.coveredUsd,
+          inputTokens: parsed.usage.inputTokens,
+          outputTokens: parsed.usage.outputTokens,
+          nightTotalUsd: nightSpend(paths) + parsed.usage.costUsd,
+          capUsd: config.nightlySpendCapUsd,
+        });
+      }
+      const status = parsed?.status ?? null;
+      const park = (reason: ParkReason, detail: string): TirionResult => ({
+        ok: false,
+        reason,
+        detail,
+        sessionId,
+        subagentSessionId,
+        status,
+      });
+      const succeed = (tirionStatus: string): TirionResult => ({
+        ok: true,
+        sessionId: sessionId ?? "unknown",
+        subagentSessionId,
+        costUsd: parsed?.usage?.costUsd ?? 0,
+        coveredUsd: parsed?.usage?.coveredUsd ?? 0,
+        finalText: parsed?.finalText ?? "",
+        status: tirionStatus,
+      });
+      if (exitCode === 0 && status === "completed" && sessionId !== null) {
+        return succeed(status);
+      }
+      // `incomplete` (e.g. step or budget stop) with the file changed is handed on: the Verifier decides.
+      if (status === "incomplete" && sessionId !== null && (await fileChanged(options.worktree, file))) {
+        return succeed(status);
+      }
+      if (status === "incomplete") {
+        return park("tirion-failed", `Tirion stopped incomplete (${parsed?.classification ?? "?"}/${parsed?.stopReason ?? "?"}) and the file did not change`);
+      }
+      if (result?.timedOut === true || record?.status === "timed_out" || exitCode === 143) {
+        return park("tirion-timeout", `Tirion timed out after ${timeoutSecs}s`);
+      }
+      if (exitCode === 75 || /provider stream failed/i.test(stderr)) {
+        providerRetries += 1;
+        if (providerRetries > MAX_PROVIDER_RETRIES) {
+          return park("provider-unavailable", `provider dropped ${providerRetries} times`);
+        }
+        const waitMs = PROVIDER_BASE_WAIT_MS * 2 ** (providerRetries - 1);
+        ledger.append({ type: "provider_retry", file, attempt, retry: providerRetries, exitCode, waitMs });
+        await sleep(waitMs);
+        continue;
+      }
+      if (/quota exhausted/i.test(stderr)) {
+        const delay = parseResetDelay(stderr);
+        if (delay === null) {
+          return park("tirion-failed", `quota stop without a reset time: ${tail(stderr)}`);
+        }
+        const waitMs = delay + QUOTA_MARGIN_MS;
+        if (quotaWaited(paths) + waitMs > QUOTA_CAP_MS) {
+          return park("provider-unavailable", "quota waits for this night would pass 5 hours");
+        }
+        const until = new Date(now().getTime() + waitMs).toISOString();
+        ledger.append({ type: "quota_wait", file, attempt, until, waitMs });
+        await sleep(waitMs);
+        continue;
+      }
+      return park("tirion-failed", `exit ${exitCode}: ${tail(stderr)}`);
+    }
+  } finally {
+    supervisor.dispose();
+  }
+}

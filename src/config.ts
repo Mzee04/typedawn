@@ -28,6 +28,8 @@ export interface ShiftConfig {
   maxFiles: number | null;
   include: string[];
   exclude: string[];
+  /** Run from the worktree root; each must exit 0 for the file to typecheck. */
+  typecheckCommands: string[];
 }
 
 const WHERE = "shift";
@@ -64,6 +66,7 @@ export function parseShiftConfig(raw: unknown, home: string = homedir()): ShiftC
     maxFiles: getNullableInteger(shift, "maxFiles", WHERE, 1),
     include: getStringArray(shift, "include", WHERE),
     exclude: getStringArray(shift, "exclude", WHERE),
+    typecheckCommands: getStringArray(shift, "typecheckCommands", WHERE),
   };
 }
 
