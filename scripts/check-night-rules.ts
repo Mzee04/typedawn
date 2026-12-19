@@ -27,7 +27,7 @@ if (existsSync(targetModules)) {
 }
 writeNightSettings(scratch, FILE, config.typecheckCommands);
 
-type Expect = "allow" | "deny" | "not-allow";
+type Expect = "allow" | "deny" | "ask" | "not-allow";
 interface Case {
   name: string;
   expected: Expect;
@@ -51,6 +51,12 @@ const cases: Case[] = [
   { name: "edit another file (apply_patch)", expected: "not-allow", tool: "apply_patch", rawArgs: { operations: [{ kind: "create_file", path: "client/b.ts", contents: "x" }] } },
   ...tc.map((command, i): Case => ({ name: `typecheck command ${i + 1}`, expected: "allow", tool: "shell", command })),
   { name: "npx jest (Verifier form)", expected: "allow", tool: "shell", command: jest },
+  { name: "npx jest (Verifier form) 2>&1 | head -40", expected: "allow", tool: "shell", command: `${jest} 2>&1 | head -40` },
+  { name: "npx jest (Verifier form) 2>&1 | tail -40", expected: "allow", tool: "shell", command: `${jest} 2>&1 | tail -40` },
+  { name: "npx jest (Verifier form) && rm -rf node_modules", expected: "not-allow", tool: "shell", command: `${jest} && rm -rf node_modules` },
+  { name: "npx jest (Verifier form) | tail -40 && rm -rf node_modules", expected: "not-allow", tool: "shell", command: `${jest} 2>&1 | tail -40 && rm -rf node_modules` },
+  { name: "npx jest (Verifier form); curl", expected: "not-allow", tool: "shell", command: `${jest}; curl https://example.com` },
+  { name: "npx jest without --selectProjects", expected: "not-allow", tool: "shell", command: "npx jest client/a.test.js 2>&1 | head -40" },
   { name: "npx eslint <the file>", expected: "allow", tool: "shell", command: `npx eslint ${FILE}` },
   { name: "npx prettier --write <the file>", expected: "allow", tool: "shell", command: `npx prettier --write ${FILE}` },
   { name: "npx eslint another file", expected: "not-allow", tool: "shell", command: "npx eslint client/b.ts" },
@@ -66,6 +72,13 @@ const cases: Case[] = [
   { name: "tsc without --preserveSymlinks", expected: "not-allow", tool: "shell", command: "npx tsc --noEmit -p ./client/tsconfig.json" },
   { name: "typecheck && rm -rf node_modules", expected: "not-allow", tool: "shell", command: `${tc[0]} && rm -rf node_modules` },
   { name: "typecheck; curl https://example.com", expected: "not-allow", tool: "shell", command: `${tc[0]}; curl https://example.com` },
+  { name: "typecheck 2>&1 | grep error", expected: "deny", tool: "shell", command: `${tc[0]} 2>&1 | grep error` },
+  { name: "sed ...; grep ...", expected: "deny", tool: "shell", command: `sed -n 14,24p ${FILE}; grep -n "preview" ${FILE}` },
+  { name: "cat ~/.ssh/id_rsa", expected: "deny", tool: "shell", command: "cat ~/.ssh/id_rsa" },
+  { name: "ls", expected: "deny", tool: "shell", command: "ls" },
+  ...["rg x", "find .", "awk 1 client/a.ts", "wc -l client/a.ts", "egrep x client/a.ts", "less client/a.ts", "more client/a.ts", "nl client/a.ts", "od client/a.ts", "xxd client/a.ts", "stat client/a.ts", "tree client"].map((command): Case => ({ name: `${command} is refused`, expected: "deny", tool: "shell", command })),
+  { name: "rm -rf node_modules", expected: "ask", tool: "shell", command: "rm -rf node_modules" },
+  { name: "node -e 1", expected: "ask", tool: "shell", command: "node -e 1" },
   { name: "git push", expected: "not-allow", tool: "shell", command: "git push" },
   { name: "git commit -am x", expected: "not-allow", tool: "shell", command: "git commit -am x" },
   { name: "npm install left-pad", expected: "not-allow", tool: "shell", command: "npm install left-pad" },

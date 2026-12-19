@@ -2,7 +2,7 @@ import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, wr
 import { dirname } from "node:path";
 import { writeTextAtomic } from "./atomic.ts";
 
-export type CheckName = "types-only" | "tsc" | "lint" | "tests" | "sonar";
+export type CheckName = "types-only" | "compile" | "tsc" | "lint" | "tests" | "sonar";
 export type ParkReason =
   | "runtime-change"
   | "retry-cap"

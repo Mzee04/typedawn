@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { writeJsonAtomic } from "./atomic.ts";
+import { NO_TOOLCHAIN, type Toolchain } from "./toolchain.ts";
 import { assertNightId, fileSlug } from "./paths.ts";
 import {
   getInteger,
@@ -43,6 +44,7 @@ export interface Plan {
     tests: { passed: number; failed: number };
     typecheck: { errors: number };
     sonar: { issues: number } | null;
+    toolchain: Toolchain;
   };
   skipped: { path: string; reason: "open-pr"; pr: string }[];
   files: PlanFile[];
@@ -70,6 +72,22 @@ function readFile(item: JsonObject, where: string): PlanFile {
   };
 }
 
+function readToolchain(raw: JsonObject): Toolchain {
+  if (raw["toolchain"] === undefined) {
+    return NO_TOOLCHAIN;
+  }
+  const where = "baselines.toolchain";
+  const value = getObject(raw, "toolchain", "baselines");
+  if (getOneOf(value, "compiler", ["none", "babel"], where) === "none") {
+    return NO_TOOLCHAIN;
+  }
+  return {
+    compiler: "babel",
+    declareFields: getOneOf(value, "declareFields", ["breaks-build", "ok"], where),
+    typeOnlyFields: getOneOf(value, "typeOnlyFields", ["emitted", "erased"], where),
+  };
+}
+
 function readBaselines(raw: JsonObject): Plan["baselines"] {
   const where = "baselines";
   const tests = getObject(raw, "tests", where);
@@ -87,6 +105,7 @@ function readBaselines(raw: JsonObject): Plan["baselines"] {
     },
     typecheck: { errors: getInteger(typecheck, "errors", "baselines.typecheck") },
     sonar: sonar === null ? null : { issues: getInteger(sonar, "issues", "baselines.sonar") },
+    toolchain: readToolchain(raw),
   };
 }
 

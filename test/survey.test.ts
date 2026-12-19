@@ -62,6 +62,9 @@ function stub(options: StubOptions = {}): { exec: Exec; calls: string[] } {
       writeFileSync(args[args.indexOf("--outputFile") + 1] ?? "", JSON.stringify({ numPassedTests: 7, numFailedTests: 1 }));
       return { exitCode: 1, stdout: "", stderr: "", timedOut: false };
     }
+    if (command === "node") {
+      return { exitCode: 0, stdout: JSON.stringify({ status: "no-babel" }), stderr: "", timedOut: false };
+    }
     throw new Error(`unexpected command ${command}`);
   };
   return { exec, calls };
@@ -175,7 +178,7 @@ describe("survey", () => {
     expect(result.warnings).toEqual([{ file: "client/index.jsx", specifier: "./missing" }]);
     expect(plan.baselines).toEqual({
       jsFiles: 9, tsFiles: 1, anyCount: 3, suppressions: 1, typedFileShare: 0.1,
-      tests: { passed: 7, failed: 1 }, typecheck: { errors: 2 }, sonar: null,
+      tests: { passed: 7, failed: 1 }, typecheck: { errors: 2 }, sonar: null, toolchain: { compiler: "none" },
     });
     expect(plan.target.headSha).toMatch(/^[0-9a-f]{40}$/);
     const events = readLedger(join(runs, "2026-12-18", "ledger.jsonl")).events;

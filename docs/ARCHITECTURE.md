@@ -341,11 +341,32 @@ ok   | npm install left-pad | not-allow | ask
   another file, `npx prettier --write .` and `npx eslint --fix` on another file are all `ask`. The 30-case run above
   is the output on 2026-12-19 after that change (the `ok` rows for those cases sit between `npx jest` and `npm run typecheck`).
 
+  (08c) The night rules no longer use the bare `Read(**)` (Tirion printed a long wildcard warning that buried real
+  errors in a park); reads are allowed under the worktree's absolute path (and its real path) plus the real
+  node_modules. Added `Bash(npx jest --selectProjects *)` cases with a trailing `2>&1 | head -N` / `| tail -N`
+  (allow) and chained forms (`&&`, `;`, no `--selectProjects`: not allowed). Run on 2026-12-19: 36/36 as expected
+  (the 30 cases above plus six jest cases).
+
+- Toolchain (08c): the Surveyor compiles probes with the target's own Babel (`@babel/core` and `.babelrc`, each env
+  it defines) and records `baselines.toolchain` in the plan: `{compiler:"babel", declareFields:"breaks-build"|"ok",
+  typeOnlyFields:"emitted"|"erased"}` or `{compiler:"none"}` when the target has no Babel. The Verifier's `compile`
+  check (second, after `types-only`) compiles the typed file in each env and rejects with the first error line (plus
+  a plain note for `declare` fields). The class-field rule in the task text and in the types-only message follows
+  `declareFields`; when it is `breaks-build`, Tirion is told to merge an interface with the class. A final answer
+  starting `NEEDS-HUMAN:` parks the file `needs-human` with that reason and spends no retry. A jest reject carries
+  the exact command to reproduce; a `tirion-failed` park drops `warning:` blocks and keeps `error:`/`next:` lines.
+
 - What a deny or ask does to an attempt (06b/06c findings): under `--prompt-permission-mode fail-on-ask`
   an `ask` is never shown to anyone. The tool call fails and the attempt ends with `permission_fail`
   before Tirion has typed anything useful (the 06d case: the piped typecheck was `ask`). A `deny` is
   refused outright and the model sees the refusal and can try another command; an `ask` fails the run.
   Either way the file is not changed by that command, and the Converter records the failed attempt.
+
+  (08d) Rule: a deny refuses one call and the run continues; an ask ends the attempt; a deny beats any allow.
+  So harmless shell reads (`sed grep cat rg find ls awk wc egrep less more nl od xxd stat tree`, not `head`/`tail`,
+  which the allowed typecheck pipes into) are named denies, not a blanket `Bash(*)` deny. The task text says: read and
+  search with your tools; other shell commands are refused, and some end your attempt. A `spend` event is logged for
+  every attempt that prints usage, failed ones included, so the nightly cap counts them.
 
 ## 9. Verifier details
 

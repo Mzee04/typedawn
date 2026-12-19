@@ -4,6 +4,7 @@
 // SONARQUBE_TOKEN is read if set (the Sonar check is skipped without it).
 import { loadShiftConfig } from "../src/config.ts";
 import { exec } from "../src/exec.ts";
+import { probeToolchain } from "../src/toolchain.ts";
 import { formatReport, typeOne } from "../src/shift/type-one.ts";
 
 const [night, file, sha, baseline] = process.argv.slice(2);
@@ -12,7 +13,15 @@ if (night === undefined || file === undefined) {
 }
 const config = loadShiftConfig("typedawn.config.json");
 const headSha = sha ?? (await exec("git", ["rev-parse", "HEAD"], { cwd: config.targetPath })).stdout.trim();
+const toolchain = await probeToolchain({
+  exec,
+  targetPath: config.targetPath,
+  nodeBin: config.targetNodeBin,
+  folder: file.includes("/") ? file.slice(0, file.indexOf("/")) : "client",
+});
+process.stdout.write(`toolchain ${JSON.stringify(toolchain)}\n`);
 const report = await typeOne({
+  toolchain,
   config,
   root: process.cwd(),
   night,

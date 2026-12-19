@@ -1,3 +1,4 @@
+import type { Toolchain } from "../toolchain.ts";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -70,6 +71,11 @@ function hasModifier(node: ts.Node, kind: ts.SyntaxKind): boolean {
   return ts.canHaveModifiers(node) && (ts.getModifiers(node)?.some((modifier) => modifier.kind === kind) ?? false);
 }
 
+function className(node: ts.PropertyDeclaration, source: ts.SourceFile): string {
+  const parent = node.parent;
+  return ts.isClassLike(parent) && parent.name !== undefined ? parent.name.getText(source) : "ClassName";
+}
+
 /** Names of the class fields the file declares (a JavaScript class field is real code, so it may stay). */
 function classFieldNames(source: ts.SourceFile): Set<string> {
   const names = new Set<string>();
@@ -87,7 +93,11 @@ function classFieldNames(source: ts.SourceFile): Set<string> {
  * Constructs that emit runtime code when the types are stripped. They are refused before any comparison.
  * A class field without `declare` that the original did not have is fixable (`fixable` holds the message).
  */
-export function findRuntimeConstructs(source: ts.SourceFile, original?: ts.SourceFile): RuntimeConstruct[] {
+export function findRuntimeConstructs(
+  source: ts.SourceFile,
+  original?: ts.SourceFile,
+  toolchain?: Toolchain,
+): RuntimeConstruct[] {
   const found: RuntimeConstruct[] = [];
   const known = original === undefined ? new Set<string>() : classFieldNames(original);
   const add = (construct: string, node: ts.Node, fixable?: string) =>
@@ -99,7 +109,9 @@ export function findRuntimeConstructs(source: ts.SourceFile, original?: ts.Sourc
       add(
         `class field \`${name}\``,
         node,
-        `class field \`${name}\` at line ${lineOf(source, node)} is a runtime change; declare it with \`declare ${name}: ${type};\``,
+        toolchain?.compiler === "babel" && toolchain.declareFields === "breaks-build"
+          ? `class field \`${name}\` at line ${lineOf(source, node)} is a runtime change, and this target's Babel cannot compile \`declare\` fields: remove the field declaration and type it by merging an interface of the same name with the class (\`interface ${className(node, source)} { ${name}: ${type} }\`), with \`// eslint-disable-next-line\` comments for the ESLint rules that complain`
+          : `class field \`${name}\` at line ${lineOf(source, node)} is a runtime change; declare it with \`declare ${name}: ${type};\``,
       );
     } else if (ts.isEnumDeclaration(node)) {
       add(ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Const ? "const enum" : "enum", node);
@@ -312,7 +324,7 @@ export async function checkTypesOnly(context: CheckContext): Promise<CheckOutcom
   }
   const original = show.stdout;
   const typedSource = parse(context.file, typed);
-  const found = findRuntimeConstructs(typedSource, parse(context.originalPath, original));
+  const found = findRuntimeConstructs(typedSource, parse(context.originalPath, original), context.toolchain);
   const fixable = found.filter((c) => c.fixable !== undefined);
   const constructs = found.filter((c) => c.fixable === undefined);
   if (constructs.length > 0) {

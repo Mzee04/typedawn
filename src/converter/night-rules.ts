@@ -25,9 +25,20 @@ function quote(rule: string): string {
  * TS2742 errors in a worktree, so it is denied; the only typecheck commands are the configured
  * `shift.typecheckCommands` (the target's scripts plus `--preserveSymlinks`).
  * Each typecheck rule ends in `*` so a trailing pipe such as `2>&1 | tail -20` is allowed; Tirion checks
- * each part of a chained command on its own. `Read(**)` covers the worktree; the symlinked node_modules resolves outside it, so its real path
+ * each part of a chained command on its own. Reads are allowed under the worktree's absolute path (not the bare `Read(**)`, which makes Tirion print a long wildcard warning that buried real errors); the symlinked node_modules resolves outside it, so its real path
  * is allowed too (a library's `.d.ts` came back `ask` without it). Nothing else outside is allowed.
  */
+/**
+ * Shell reads Tirion should do with its read and search tools. A `deny` refuses that one call and the run
+ * goes on; an `ask` ends the attempt (fail-on-ask); a deny beats any allow. So harmless reads are denied by
+ * name (a blanket `Bash(*)` deny would also block the allowed typecheck). `head` and `tail` are not denied:
+ * the allowed typecheck forms pipe into them.
+ */
+export const READ_SHELL_DENIES: readonly string[] = [
+  "sed", "grep", "cat", "rg", "find", "ls", "awk", "wc",
+  "egrep", "less", "more", "nl", "od", "xxd", "stat", "tree",
+].map((name) => `Bash(${name} *)`);
+
 export const VERIFIER_JEST_RULE = "Bash(npx jest --selectProjects *)";
 
 export function nightRules(
@@ -37,7 +48,6 @@ export function nightRules(
 ): { allow: string[]; deny: string[] } {
   return {
     allow: [
-      "Read(**)",
       ...extraReadRoots.map((root) => `Read(${root}/**)`),
       `Edit(${file})`,
       ...typecheckCommands.map((command) => `Bash(${command}*)`),
@@ -45,7 +55,7 @@ export function nightRules(
       `Bash(npx eslint ${file})`,
       `Bash(npx prettier --write ${file})`,
     ],
-    deny: ["Bash(npm run typecheck*)", "WebFetch(*)", "WebSearch(*)", "Net(*)", "NetCommand(*)"],
+    deny: ["Bash(npm run typecheck*)", ...READ_SHELL_DENIES, "WebFetch(*)", "WebSearch(*)", "Net(*)", "NetCommand(*)"],
   };
 }
 
@@ -68,11 +78,18 @@ export function nightSettingsToml(
 
 export function writeNightSettings(worktree: string, file: string, typecheckCommands: readonly string[]): string {
   const path = join(worktree, SETTINGS_FILE);
+  const roots: string[] = [];
+  const add = (root: string) => {
+    if (!roots.includes(root)) {
+      roots.push(root);
+    }
+  };
+  add(worktree);
+  add(realpathSync(worktree));
   // node_modules is a symlink to the base checkout; `Read(**)` does not cover the resolved path, so
   // allow reading exactly that real directory (and nothing else outside the worktree).
-  const roots: string[] = [];
   try {
-    roots.push(realpathSync(join(worktree, "node_modules")));
+    add(realpathSync(join(worktree, "node_modules")));
   } catch {
     // no node_modules in this worktree
   }

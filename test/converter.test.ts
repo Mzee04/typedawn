@@ -7,7 +7,7 @@ import { Ledger, readLedger } from "../src/ledger.ts";
 import { runPaths } from "../src/paths.ts";
 import { nightSettingsToml } from "../src/converter/night-rules.ts";
 import { buildTaskText } from "../src/converter/prompt.ts";
-import { parseResetDelay, runTirion } from "../src/converter/tirion.ts";
+import { errorDetail, parseResetDelay, runTirion } from "../src/converter/tirion.ts";
 import { prepareWorktree, typedPath } from "../src/converter/worktree.ts";
 import { makeTempDir } from "./helpers.ts";
 
@@ -124,6 +124,49 @@ describe("task text and rules", () => {
     expect(toml).toContain('"Net(*)"');
   });
 
+  it("states the class-field rule from the plan's toolchain", () => {
+    const breaks = buildTaskText({ file: "client/completionPreview.ts", typecheckCommands: TYPECHECK, toolchain: { compiler: "babel", declareFields: "breaks-build", typeOnlyFields: "emitted" } });
+    expect(breaks).toContain("Write no class field declarations at all, neither plain nor `declare`");
+    expect(breaks).toContain("interface completionPreview { text: string }");
+    expect(breaks).toContain("// eslint-disable-next-line");
+    expect(breaks).not.toContain("Declare class fields with `declare`");
+    for (const toolchain of [undefined, { compiler: "none" } as const, { compiler: "babel", declareFields: "ok", typeOnlyFields: "erased" } as const]) {
+      const text = buildTaskText({ file: "client/a.ts", typecheckCommands: TYPECHECK, ...(toolchain === undefined ? {} : { toolchain }) });
+      expect(text).toContain("Declare class fields with `declare`");
+    }
+    expect(breaks).toContain("start your final answer with `NEEDS-HUMAN:`");
+  });
+
+  it("allows reads only under the worktree and the real node_modules, not a bare wildcard", () => {
+    const toml = nightSettingsToml("client/a.ts", TYPECHECK, ["/wt", "/base/node_modules"]);
+    expect(toml).not.toContain('"Read(**)"');
+    expect(toml).toContain('"Read(/wt/**)"');
+  });
+
+  it("keeps the error lines of a failed run and drops warning blocks", () => {
+    const stderr = [
+      "warning: Read(**) is a bare wildcard; it allows every path",
+      "  and so on for a long time",
+      "  more of the warning",
+      "",
+      "error: provider rejected the request",
+      "next: run `tirion login`",
+      "context line 1",
+      "context line 2",
+      "context line 3",
+      "context line 4",
+      "context line 5",
+    ].join("\n");
+    const detail = errorDetail(stderr);
+    expect(detail).not.toContain("bare wildcard");
+    expect(detail).not.toContain("more of the warning");
+    expect(detail).toContain("error: provider rejected the request");
+    expect(detail).toContain("next: run `tirion login`");
+    expect(detail).toContain("context line 5");
+    expect(detail).not.toContain("context line 1");
+    expect(errorDetail("x".repeat(5000))).toHaveLength(1500);
+  });
+
   it("parses reset delays", () => {
     expect(parseResetDelay("quota exhausted; resets in 1h 30m")).toBe(5_400_000);
     expect(parseResetDelay("quota exhausted; resets in 45s")).toBe(45_000);
@@ -174,6 +217,39 @@ describe("runTirion", () => {
     expect(session).toMatchObject({ exitStatus: 2 });
     expect(!r.ok && r.subagentSessionId).toBeTruthy();
     expect(session).toMatchObject({ subagentSessionId: !r.ok ? r.subagentSessionId : "" });
+  });
+
+  it("logs spend for a failed attempt that printed usage", async () => {
+    const s = await setup(["permission-fail"]);
+    const r = await s.run();
+    expect(r).toMatchObject({ ok: false, reason: "tirion-failed" });
+    expect(s.events().at(-1)).toMatchObject({ type: "spend", usd: 0.035696, coveredUsd: 0.035696, inputTokens: 19411, outputTokens: 50 });
+  });
+
+  it("logs only the session difference for a resumed failed attempt", async () => {
+    const s = await setup(["permission-fail", "permission-fail"]);
+    await s.run();
+    await s.run({ attempt: 2, sessionId: "sess_abc123" });
+    const spends = s.events().filter((e) => e.type === "spend");
+    expect(spends).toHaveLength(2);
+    expect(spends[1]).toMatchObject({ attempt: 2, usd: 0.035696, coveredUsd: 0.035696, inputTokens: 19411, outputTokens: 50 });
+  });
+
+  it("logs the turn figure for a success after a failure in the same session", async () => {
+    const s = await setup(["permission-fail", "success"]);
+    await s.run();
+    const r = await s.run({ attempt: 2, sessionId: "sess_abc123" });
+    expect(r).toMatchObject({ ok: true, costUsd: 0.165305 });
+    const spends = s.events().filter((e) => e.type === "spend");
+    expect(spends.map((e) => (e.type === "spend" ? e.usd : 0))).toEqual([0.035696, 0.165305]);
+  });
+
+  it("states the shell rule and denies shell reads", () => {
+    expect(buildTaskText({ file: "a.ts", typecheckCommands: TYPECHECK })).toContain("other shell commands are refused, and some end your attempt");
+    const toml = nightSettingsToml("a.ts", TYPECHECK);
+    for (const name of ["sed", "grep", "cat", "rg", "find", "ls", "awk", "wc"]) expect(toml).toContain(`"Bash(${name} *)"`);
+    expect(toml).not.toContain('"Bash(head *)"');
+    expect(toml).not.toContain('"Bash(tail *)"');
   });
 
   it("parks provider-unavailable after 5 retries", async () => {

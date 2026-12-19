@@ -100,9 +100,10 @@ function parseJestJson(stdout: string): JestReport | null {
 export async function checkTests(context: CheckContext): Promise<CheckOutcome> {
   const found = await findTests(context);
   const project = jestProject(context.file);
+  const jestArgs = ["jest", "--selectProjects", project, "--json", ...found.paths];
   const result = await context.exec(
     "npx",
-    ["jest", "--selectProjects", project, "--json", ...found.paths],
+    jestArgs,
     {
       cwd: context.worktree,
       nodeBin: context.config.targetNodeBin,
@@ -136,5 +137,8 @@ export async function checkTests(context: CheckContext): Promise<CheckOutcome> {
   if (messages.length === 0) {
     messages.push(`jest exited ${result.exitCode ?? "without a code"} with no failing test in its report`);
   }
-  return { status: "reject", messages, detail: full };
+  messages.push(
+    `To reproduce, run exactly this command from the worktree root, and no other jest form: \`npx ${jestArgs.join(" ")}\` (you may append \`2>&1 | head -40\` or \`2>&1 | tail -40\`).`,
+  );
+  return { status: "reject", messages, detail: { ...full, command: `npx ${jestArgs.join(" ")}` } };
 }

@@ -75,7 +75,28 @@ interface Parsed {
   classification: string | null;
   stopReason: string | null;
   /** From `usage.turn`; null when the result has no turn usage. */
-  usage: { costUsd: number; coveredUsd: number; inputTokens: number; outputTokens: number } | null;
+  usage: Usage | null;
+  /** From `usage.session`, the running total for the session; null when absent. */
+  sessionUsage: Usage | null;
+}
+
+interface Usage {
+  costUsd: number;
+  coveredUsd: number;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+function toUsage(record: Record<string, unknown>): Usage | null {
+  if (Object.keys(record).length === 0) {
+    return null;
+  }
+  return {
+    costUsd: num(record, "estimated_usd_micros") / 1e6,
+    coveredUsd: num(record, "subscription_covered_usd_micros") / 1e6,
+    inputTokens: num(record, "input_tokens"),
+    outputTokens: num(record, "output_tokens"),
+  };
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -102,22 +123,15 @@ export function parseResultJson(stdout: string): Parsed | null {
         continue;
       }
       const root = asRecord(value);
-      const turn = asRecord(asRecord(root["usage"])["turn"]);
-      const hasTurn = Object.keys(turn).length > 0;
+      const usage = asRecord(root["usage"]);
       return {
         sessionId: str(root["session_id"]),
         status: str(asRecord(root["outcome"])["status"]),
         finalText: str(root["final_text"]) ?? "",
         classification: str(root["exit_classification"]),
         stopReason: str(root["stop_reason"]),
-        usage: hasTurn
-          ? {
-              costUsd: num(turn, "estimated_usd_micros") / 1e6,
-              coveredUsd: num(turn, "subscription_covered_usd_micros") / 1e6,
-              inputTokens: num(turn, "input_tokens"),
-              outputTokens: num(turn, "output_tokens"),
-            }
-          : null,
+        usage: toUsage(asRecord(usage["turn"])),
+        sessionUsage: toUsage(asRecord(usage["session"])),
       };
     } catch {
       continue;
@@ -146,6 +160,32 @@ function tail(text: string, lines = 8): string {
   return text.trim().split("\n").slice(-lines).join("\n");
 }
 
+const LABEL = /^\s*(warning|error|next|hint|note|info)\b\s*[:(]/i;
+
+/**
+ * What to keep of Tirion's stderr in a park: its `warning:` blocks (a long `Read(**)` notice came first
+ * and buried the real error) are dropped; `error:` and `next:` lines are kept, then the last lines.
+ */
+export function errorDetail(stderr: string, lastLines = 4, maxChars = 1500): string {
+  const lines = stderr.replace(/\r/g, "").split("\n");
+  const kept: string[] = [];
+  let skipping = false;
+  for (const line of lines) {
+    const label = LABEL.exec(line)?.[1]?.toLowerCase();
+    if (label !== undefined) {
+      skipping = label === "warning";
+    } else if (line.trim() === "") {
+      skipping = false;
+    }
+    if (!skipping && line.trim() !== "") {
+      kept.push(line.trimEnd());
+    }
+  }
+  const important = kept.filter((line) => /^\s*(error|next)\b\s*[:(]/i.test(line));
+  const picked = [...important, ...kept.slice(-lastLines).filter((line) => !important.includes(line))];
+  return picked.join("\n").slice(0, maxChars);
+}
+
 function nightSpend(paths: RunPaths): number {
   const seen = new Map<string, number>();
   for (const event of readLedger(paths.ledger).events) {
@@ -154,6 +194,38 @@ function nightSpend(paths: RunPaths): number {
     }
   }
   return [...seen.values()].reduce((sum, usd) => sum + usd, 0);
+}
+
+/** What the ledger already holds for one Tirion session (every attempt's spend). */
+function sessionSpent(paths: RunPaths, sessionId: string): Usage {
+  const total: Usage = { costUsd: 0, coveredUsd: 0, inputTokens: 0, outputTokens: 0 };
+  for (const event of readLedger(paths.ledger).events) {
+    if (event.type === "spend" && event.sessionId === sessionId) {
+      total.costUsd += event.usd;
+      total.coveredUsd += event.coveredUsd;
+      total.inputTokens += event.inputTokens;
+      total.outputTokens += event.outputTokens;
+    }
+  }
+  return total;
+}
+
+/** The attempt's spend: `usage.turn`, else `usage.session` minus what the ledger holds (never below zero). */
+function attemptSpend(paths: RunPaths, sessionId: string, parsed: Parsed | null): Usage | null {
+  if (parsed?.usage != null) {
+    return parsed.usage;
+  }
+  const session = parsed?.sessionUsage;
+  if (session == null) {
+    return null;
+  }
+  const held = sessionSpent(paths, sessionId);
+  return {
+    costUsd: Math.max(0, session.costUsd - held.costUsd),
+    coveredUsd: Math.max(0, session.coveredUsd - held.coveredUsd),
+    inputTokens: Math.max(0, session.inputTokens - held.inputTokens),
+    outputTokens: Math.max(0, session.outputTokens - held.outputTokens),
+  };
 }
 
 function quotaWaited(paths: RunPaths): number {
@@ -265,17 +337,20 @@ export async function runTirion(options: TirionRunOptions): Promise<TirionResult
         subagentSessionId,
         exitStatus: exitCode,
       });
-      if (parsed?.usage != null && sessionId !== null && !hasSpend(paths, sessionId, attempt)) {
+      // Every attempt's usage is logged, failed and parked ones too, or the nightly cap undercounts.
+      const spendId = sessionId ?? "unknown";
+      const spend = hasSpend(paths, spendId, attempt) ? null : attemptSpend(paths, spendId, parsed);
+      if (spend !== null) {
         ledger.append({
           type: "spend",
           file,
-          sessionId,
+          sessionId: spendId,
           attempt,
-          usd: parsed.usage.costUsd,
-          coveredUsd: parsed.usage.coveredUsd,
-          inputTokens: parsed.usage.inputTokens,
-          outputTokens: parsed.usage.outputTokens,
-          nightTotalUsd: nightSpend(paths) + parsed.usage.costUsd,
+          usd: spend.costUsd,
+          coveredUsd: spend.coveredUsd,
+          inputTokens: spend.inputTokens,
+          outputTokens: spend.outputTokens,
+          nightTotalUsd: nightSpend(paths) + spend.costUsd,
           capUsd: config.nightlySpendCapUsd,
         });
       }
@@ -334,7 +409,7 @@ export async function runTirion(options: TirionRunOptions): Promise<TirionResult
         await sleep(waitMs);
         continue;
       }
-      return park("tirion-failed", `exit ${exitCode}: ${tail(stderr)}`);
+      return park("tirion-failed", `exit ${exitCode}: ${errorDetail(stderr)}`);
     }
   } finally {
     supervisor.dispose();

@@ -32,6 +32,7 @@ export function makeShiftPlan(count = 4, night = NIGHT): Plan {
       tests: { passed: 0, failed: 0 },
       typecheck: { errors: 0 },
       sonar: null,
+      toolchain: { compiler: "none" },
     },
     skipped: [],
     files,

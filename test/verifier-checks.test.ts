@@ -11,7 +11,7 @@ import { checkTests, findTests, importsFile, jestProject } from "../src/verifier
 import { checkTsc, commandWords, parseTscErrors } from "../src/verifier/tsc.ts";
 import type { CheckFn } from "../src/verifier/types.ts";
 import { checkTypesOnly } from "../src/verifier/types-only.ts";
-import { DEFAULT_CHECKS } from "../src/verifier/verdict.ts";
+import { DEFAULT_CHECKS, needsHuman } from "../src/verifier/verdict.ts";
 import { makeTempDir } from "./helpers.ts";
 import { scratch } from "./verifier-helpers.ts";
 
@@ -125,6 +125,8 @@ describe("tests", () => {
     if (result.status === "reject") {
       expect(result.messages[0]).toContain("a does b");
       expect(result.messages[0]).toContain("Error: nope");
+      expect(result.messages[result.messages.length - 1]).toContain("`npx jest --selectProjects client --json");
+      expect(result.messages[result.messages.length - 1]).toContain("2>&1 | head -40");
     }
   });
   it("rejects a suite that failed to run, and an exit with no failures", async () => {
@@ -184,7 +186,7 @@ async function repo(dir: string): Promise<string> {
 const GOOD = "export const a: number = 1;\nexport const b: number = a + 1;\n";
 const BAD = "export const a: number = 1;\nexport const b: number = a + 2;\n";
 
-async function loop(attempts: string[], checkOverrides: Partial<Record<CheckName, CheckFn>> = {}) {
+async function loop(attempts: string[], checkOverrides: Partial<Record<CheckName, CheckFn>> = {}, finalText = "") {
   const dir = makeTempDir("loop-");
   const sha = await repo(dir);
   const config: ShiftConfig = {
@@ -201,7 +203,7 @@ async function loop(attempts: string[], checkOverrides: Partial<Record<CheckName
       convert: (prepared) => async (input) => {
         seen.push({ attempt: input.attempt, rejection: input.rejection, sessionId: input.sessionId });
         writeFileSync(join(prepared.worktree, prepared.to), attempts[Math.min(input.attempt, attempts.length) - 1] ?? "");
-        return { ok: true, sessionId: "sess_1", subagentSessionId: "sub", costUsd: 0.5, coveredUsd: 0, finalText: "", status: "completed" };
+        return { ok: true, sessionId: "sess_1", subagentSessionId: "sub", costUsd: 0.5, coveredUsd: 0, finalText, status: "completed" };
       },
     },
   });
@@ -213,7 +215,7 @@ describe("retry loop", () => {
   it("accepts on the first attempt, commits, and skips sonar", async () => {
     const { report, ledger, dir } = await loop([GOOD]);
     expect(report).toMatchObject({ verdict: "accepted", attempts: 1, costUsd: 0.5 });
-    expect(ledger.map((e) => e.type)).toEqual(["started", "renamed", "proof", "proof", "proof", "proof", "check_skipped", "accepted"]);
+    expect(ledger.map((e) => e.type)).toEqual(["started", "renamed", "proof", "check_skipped", "proof", "proof", "proof", "check_skipped", "accepted"]);
     const log = await exec("git", ["log", "--format=%s%n%b", "-2"], { cwd: join(dir, "work", "dev-2026-12-19-t", "client__a") });
     expect(log.stdout).toContain("TypeDawn: add types to client/a.ts");
     expect(log.stdout).toContain("Tirion session: sess_1");
@@ -244,6 +246,26 @@ describe("retry loop", () => {
     const { report, seen } = await loop(["export enum E { A }\n"]);
     expect(report).toMatchObject({ verdict: "parked", parkReason: "runtime-change", attempts: 1 });
     expect(seen).toHaveLength(1);
+  });
+
+  it("parks needs-human, with Tirion's reason, without spending a retry", async () => {
+    const { report, seen, ledger } = await loop([GOOD], {}, "NEEDS-HUMAN: the class needs a field initializer.");
+    expect(report).toMatchObject({ verdict: "parked", parkReason: "needs-human", attempts: 1 });
+    expect(seen).toHaveLength(1);
+    expect(ledger.filter((e) => e.type === "retry")).toHaveLength(0);
+    expect(ledger[ledger.length - 1]).toMatchObject({ type: "parked", reason: "needs-human", detail: "the class needs a field initializer." });
+    expect(needsHuman("done, NEEDS-HUMAN: later")).toBeNull();
+    expect(needsHuman("NEEDS-HUMAN:")).toContain("no reason");
+  });
+
+  it("carries the exact jest command in the retry message", async () => {
+    let calls = 0;
+    const tests: CheckFn = async () =>
+      ++calls === 1
+        ? { status: "reject", messages: ["a fails", "To reproduce, run exactly this command: `npx jest --selectProjects client --json client/a.test.js`"], detail: {} }
+        : { status: "pass", detail: {} };
+    const { seen } = await loop([GOOD], { tests });
+    expect(seen[1]?.rejection).toContain("npx jest --selectProjects client --json client/a.test.js");
   });
 
   it("accepts an untouched file as a rename-only conversion", async () => {

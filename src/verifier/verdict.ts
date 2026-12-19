@@ -11,6 +11,7 @@ import type { CheckName, Ledger, ParkReason } from "../ledger.ts";
 import { auditFilePath, type RunPaths } from "../paths.ts";
 import type { Verdict } from "../handoff/mailbox.ts";
 import type { FileContext, VerifyFn, WorkFn } from "../shift/file-step.ts";
+import { checkCompile } from "./compile.ts";
 import { checkLint } from "./lint.ts";
 import { checkSonar } from "./sonar.ts";
 import { checkTests } from "./tests.ts";
@@ -23,6 +24,7 @@ const IDENTITY = ["-c", "user.name=TypeDawn", "-c", "user.email=typedawn@users.n
 
 export const DEFAULT_CHECKS: Record<CheckName, CheckFn> = {
   "types-only": checkTypesOnly,
+  compile: checkCompile,
   tsc: checkTsc,
   lint: checkLint,
   tests: checkTests,
@@ -154,6 +156,7 @@ export function tirionConvert(options: FileWorkersOptions, context: FileContext,
       taskText: buildTaskText({
         file: prepared.to,
         typecheckCommands: options.config.typecheckCommands,
+        toolchain: context.plan.baselines.toolchain,
         ...(input.rejection === undefined ? {} : { rejection: input.rejection }),
       }),
       sessionId: input.sessionId,
@@ -264,6 +267,7 @@ export function createFileWorkers(options: FileWorkersOptions): { work: WorkFn; 
       originalPath: file.path,
       headSha: plan.target.headSha,
       planFile: file,
+      toolchain: plan.baselines.toolchain,
       baseline: {
         typecheckErrors: plan.baselines.typecheck.errors,
         ...(options.typecheckKeys === undefined ? {} : { typecheckKeys: options.typecheckKeys }),
@@ -296,6 +300,11 @@ export function createFileWorkers(options: FileWorkersOptions): { work: WorkFn; 
         return park(result.reason, result.detail);
       }
       const current = audit.attempts[attempt - 1] ?? newAttempt(attempt);
+      const human = needsHuman(result.finalText);
+      if (human !== null) {
+        current.messages = [human];
+        return park("needs-human", human);
+      }
       const changed = await options.exec("git", ["status", "--porcelain", "--", prepared.to], { cwd: prepared.worktree });
       const renameOnly = changed.stdout.trim() === "";
       const outcome: ChecksResult = await runChecks(checkContext, ledger, options.checks);
@@ -355,6 +364,16 @@ export function createFileWorkers(options: FileWorkersOptions): { work: WorkFn; 
   };
 
   return { work, verify };
+}
+
+/** Tirion starts its final answer with `NEEDS-HUMAN:` when the file cannot be typed without a runtime change. */
+export function needsHuman(finalText: string): string | null {
+  const match = /^\s*NEEDS-HUMAN:\s*([\s\S]*)$/.exec(finalText);
+  if (match === null) {
+    return null;
+  }
+  const reason = (match[1] ?? "").trim().slice(0, 600);
+  return reason === "" ? "Tirion asked for a person (no reason given)" : reason;
 }
 
 function newAttempt(attempt: number): AuditAttempt {

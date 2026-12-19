@@ -1,7 +1,8 @@
+import type { Toolchain } from "../toolchain.ts";
 import type { ShiftConfig } from "../config.ts";
 import { exec as realExec, type Exec } from "../exec.ts";
 import { NightMailbox } from "../handoff/mailbox.ts";
-import { Ledger } from "../ledger.ts";
+import { Ledger, readLedger } from "../ledger.ts";
 import { assertDevNightId, devRunPaths, fileSlug, workPaths } from "../paths.ts";
 import { makePlan, type Plan } from "../plan.ts";
 import { createFileWorkers, readAudit, type FileAudit, type FileWorkersOptions } from "../verifier/verdict.ts";
@@ -17,6 +18,8 @@ export interface TypeOneOptions {
   headSha: string;
   /** Typecheck errors the target already has (the plan's baseline). */
   baselineErrors?: number;
+  /** The target's compiler behaviour (the operator script probes it). */
+  toolchain?: Toolchain;
   exec?: Exec;
   now?: () => Date;
   workers?: Partial<FileWorkersOptions>;
@@ -64,6 +67,7 @@ export async function typeOne(options: TypeOneOptions): Promise<TypeOneReport> {
       tests: { passed: 0, failed: 0 },
       typecheck: { errors: options.baselineErrors ?? 0 },
       sonar: null,
+      toolchain: options.toolchain ?? { compiler: "none" },
     },
     skipped: [],
     files: [
@@ -98,6 +102,7 @@ export async function typeOne(options: TypeOneOptions): Promise<TypeOneReport> {
     throw new Error(`No audit file written for ${file}`);
   }
   return summarize(audit, {
+    spentUsd: ledgerSpend(paths.ledger, file),
     seconds: (now().getTime() - startedAt) / 1000,
     ledger: paths.ledger,
     auditPath: `${paths.filesDir}/${slug}.json`,
@@ -105,7 +110,22 @@ export async function typeOne(options: TypeOneOptions): Promise<TypeOneReport> {
   });
 }
 
-function summarize(audit: FileAudit, extra: { seconds: number; ledger: string; auditPath: string; worktree: string }): TypeOneReport {
+/** The ledger's spend total for the file (each session/attempt counted once), parked attempts included. */
+function ledgerSpend(ledgerPath: string, file: string): number {
+  const seen = new Map<string, number>();
+  for (const event of readLedger(ledgerPath).events) {
+    if (event.type === "spend" && (event.file === file || event.file === typedName(file))) {
+      seen.set(`${event.sessionId}#${event.attempt}`, event.usd);
+    }
+  }
+  return [...seen.values()].reduce((sum, usd) => sum + usd, 0);
+}
+
+function typedName(file: string): string {
+  return file.replace(/\.js$/, ".ts").replace(/\.jsx$/, ".tsx");
+}
+
+function summarize(audit: FileAudit, extra: { spentUsd: number; seconds: number; ledger: string; auditPath: string; worktree: string }): TypeOneReport {
   return {
     file: audit.path,
     to: audit.to,
@@ -118,7 +138,7 @@ function summarize(audit: FileAudit, extra: { seconds: number; ledger: string; a
     commit: audit.commit,
     renameOnly: audit.renameOnly === true,
     sessionIds: [...new Set(audit.attempts.map((attempt) => attempt.sessionId).filter((id): id is string => id !== null))],
-    costUsd: audit.totalCostUsd,
+    costUsd: Math.max(extra.spentUsd, audit.totalCostUsd),
     seconds: extra.seconds,
     worktree: extra.worktree,
     ledger: extra.ledger,

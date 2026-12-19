@@ -34,6 +34,7 @@ function draft(files: PlanFile[] = [file(0, "client/a.js"), file(1, "client/b.js
       tests: { passed: 1, failed: 0 },
       typecheck: { errors: 0 },
       sonar: null,
+      toolchain: { compiler: "none" },
     },
     skipped: [{ path: "client/c.js", reason: "open-pr", pr: "u" }],
     files,

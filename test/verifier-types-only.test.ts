@@ -73,6 +73,18 @@ describe("types-only: comments, parentheses, class fields", () => {
     }
   });
 
+  it("does not suggest declare when the target's Babel cannot compile it", async () => {
+    const typed = "export class C {\n  text: string;\n  m() { return 1; }\n}\n";
+    const source = ts.createSourceFile("a.ts", typed, ts.ScriptTarget.Latest, true);
+    const original = ts.createSourceFile("a.js", "export class C {\n  m() { return 1; }\n}\n", ts.ScriptTarget.Latest, true);
+    const [broken] = findRuntimeConstructs(source, original, { compiler: "babel", declareFields: "breaks-build", typeOnlyFields: "emitted" });
+    expect(broken?.fixable).toContain("cannot compile `declare` fields");
+    expect(broken?.fixable).toContain("interface C { text: string }");
+    expect(broken?.fixable).not.toContain("declare text");
+    const [ok] = findRuntimeConstructs(source, original, { compiler: "babel", declareFields: "ok", typeOnlyFields: "emitted" });
+    expect(ok?.fixable).toContain("declare it with `declare text: string;`");
+  });
+
   it("passes a declare field", async () => {
     const result = await run("export class C {\n  m() { return 1; }\n}\n", "export class C {\n  declare text: string;\n  m() { return 1; }\n}\n");
     expect(result.status).toBe("pass");

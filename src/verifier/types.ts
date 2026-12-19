@@ -2,6 +2,7 @@ import type { ShiftConfig } from "../config.ts";
 import type { Exec } from "../exec.ts";
 import type { CheckName, ParkReason } from "../ledger.ts";
 import type { PlanFile } from "../plan.ts";
+import type { Toolchain } from "../toolchain.ts";
 
 /** What one check decided. `detail` goes into the `proof` ledger event. */
 export type CheckOutcome =
@@ -29,6 +30,8 @@ export interface CheckContext {
   /** Extra environment for every spawned tool (tests). */
   env?: Record<string, string>;
   sonar?: SonarSettings;
+  /** What the target's own compiler does (from the plan); absent means unknown. */
+  toolchain?: Toolchain;
 }
 
 export interface SonarIssue {
@@ -48,4 +51,4 @@ export interface SonarSettings {
   rejectSeverities?: readonly string[];
 }
 
-export const CHECK_ORDER: readonly CheckName[] = ["types-only", "tsc", "lint", "tests", "sonar"];
+export const CHECK_ORDER: readonly CheckName[] = ["types-only", "compile", "tsc", "lint", "tests", "sonar"];

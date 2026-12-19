@@ -84,6 +84,7 @@ export async function survey(options: SurveyOptions): Promise<SurveyResult> {
     nodeBin: config.targetNodeBin,
     scratchDir: join(config.workRoot, night, "survey"),
     jsFiles: files.candidates.length,
+    probeFolder: planFiles[0]?.folder || "client",
     typedFiles: files.typed,
   });
 

@@ -4,6 +4,7 @@ import ts from "typescript";
 import type { Exec } from "../exec.ts";
 import type { Plan } from "../plan.ts";
 import { getInteger, isObject } from "../validate.ts";
+import { probeToolchain } from "../toolchain.ts";
 import { parseSource } from "./imports.ts";
 
 export type Baselines = Plan["baselines"];
@@ -57,6 +58,8 @@ export interface BaselineInput {
   /** Folder under the work root where the jest report goes. */
   scratchDir: string;
   jsFiles: number;
+  /** A folder of the target (for example `client`) the toolchain probes are compiled under. */
+  probeFolder?: string;
   typedFiles: readonly string[];
 }
 
@@ -106,6 +109,12 @@ export async function collectBaselines(input: BaselineInput): Promise<Baselines>
   }
   const typecheck = await measureTypecheck(input);
   const tests = await measureTests(input);
+  const toolchain = await probeToolchain({
+    exec: input.exec,
+    targetPath: input.targetPath,
+    nodeBin: input.nodeBin,
+    folder: input.probeFolder ?? "client",
+  });
   return {
     jsFiles: input.jsFiles,
     tsFiles: input.typedFiles.length,
@@ -115,5 +124,6 @@ export async function collectBaselines(input: BaselineInput): Promise<Baselines>
     tests,
     typecheck,
     sonar: null,
+    toolchain,
   };
 }
