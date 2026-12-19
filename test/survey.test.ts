@@ -73,7 +73,7 @@ function config(target: string): ShiftConfig {
     shift: {
       targetPath: target, fork: "me/fork", upstream: "up/stream", baseBranch: "develop",
       targetNodeBin: "/node18/bin", tirionBin: "/t", workRoot: work, runsDir: "runs",
-      supervisorId: "s", retryCap: 2, fileTimeoutMs: 1000, nightlySpendCapUsd: 40, maxFiles: null,
+      supervisorId: "s", staleAfterMs: 300000, retryCap: 2, fileTimeoutMs: 1000, nightlySpendCapUsd: 40, maxFiles: null,
       include: INCLUDE, exclude: EXCLUDE, typecheckCommands: [],
     },
   });

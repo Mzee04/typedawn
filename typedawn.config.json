@@ -14,6 +14,7 @@
     "workRoot": "~/typedawn-work",
     "runsDir": "runs",
     "supervisorId": "typedawn-converter",
+    "staleAfterMs": 300000,
     "retryCap": 2,
     "fileTimeoutMs": 900000,
     "nightlySpendCapUsd": 40,

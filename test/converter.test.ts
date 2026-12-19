@@ -35,7 +35,7 @@ async function makeRepo(dir: string): Promise<{ repo: string; sha: string }> {
 function config(dir: string, repo: string): ShiftConfig {
   return {
     targetPath: repo, fork: "f", upstream: "u", baseBranch: "main", targetNodeBin: "/nonexistent-bin",
-    tirionBin: FAKE, workRoot: join(dir, "work"), runsDir: "runs", supervisorId: "typedawn-converter",
+    tirionBin: FAKE, workRoot: join(dir, "work"), runsDir: "runs", supervisorId: "typedawn-converter", staleAfterMs: 300000,
     retryCap: 2, fileTimeoutMs: 5000, nightlySpendCapUsd: 40, maxFiles: null, include: [], exclude: [],
     typecheckCommands: TYPECHECK,
   };

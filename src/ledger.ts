@@ -34,6 +34,7 @@ interface Payloads {
   killed: { signal: string; phase: string };
   resumed: { fromCheckpoint: number; completed: string[]; redo: string | null };
   redelivered: { original: string; copy: string; planFingerprint: string };
+  recovery: { step: "sweep" | "plan" | "apply"; detail: string };
   pr_opened: { folder: string; url: string; files: string[] };
   spend: {
     sessionId: string;
@@ -76,6 +77,7 @@ const LEDGER_TYPES: readonly string[] = [
   "killed",
   "resumed",
   "redelivered",
+  "recovery",
   "pr_opened",
   "spend",
   "provider_retry",

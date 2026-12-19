@@ -22,6 +22,8 @@ export interface ShiftConfig {
   workRoot: string;
   runsDir: string;
   supervisorId: string;
+  /** A converter quiet for longer than this is presumed dead by recovery. */
+  staleAfterMs: number;
   retryCap: number;
   fileTimeoutMs: number;
   nightlySpendCapUsd: number;
@@ -33,6 +35,7 @@ export interface ShiftConfig {
 }
 
 const WHERE = "shift";
+export const DEFAULT_STALE_AFTER_MS = 300_000;
 
 export function expandHome(path: string, home: string = homedir()): string {
   if (path === "~") {
@@ -60,6 +63,7 @@ export function parseShiftConfig(raw: unknown, home: string = homedir()): ShiftC
     workRoot: readPath(shift, "workRoot", home),
     runsDir: getNonEmptyString(shift, "runsDir", WHERE),
     supervisorId: getNonEmptyString(shift, "supervisorId", WHERE),
+    staleAfterMs: shift["staleAfterMs"] === undefined ? DEFAULT_STALE_AFTER_MS : getInteger(shift, "staleAfterMs", WHERE, 1),
     retryCap: getInteger(shift, "retryCap", WHERE),
     fileTimeoutMs: getInteger(shift, "fileTimeoutMs", WHERE, 1),
     nightlySpendCapUsd: getNumber(shift, "nightlySpendCapUsd", WHERE),
