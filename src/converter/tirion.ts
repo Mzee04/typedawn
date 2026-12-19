@@ -13,7 +13,7 @@ import { exec } from "../exec.ts";
 import type { RunPaths } from "../paths.ts";
 import { INSTRUCTION } from "./prompt.ts";
 import { TRUST_ENV, writeNightSettings } from "./night-rules.ts";
-import { nightLimits, nightSpend as nightSpendOf, sessionCapUsd } from "../spend.ts";
+import { fileAtCap, fileSpend, nightLimits, nightSpend as nightSpendOf, sessionCapUsd } from "../spend.ts";
 
 export const MAX_PROVIDER_RETRIES = 5;
 export const PROVIDER_BASE_WAIT_MS = 30_000;
@@ -318,7 +318,19 @@ export async function runTirion(options: TirionRunOptions): Promise<TirionResult
       const resumed = sessionId !== null;
       // The cap is recomputed for every launch: a retry or resume of the same session counts what the session
       // has already cost against the same per-file cap, and the night's remainder only shrinks.
-      const room = sessionCapUsd(readLedger(paths.ledger).events, config, sessionId);
+      const seen = readLedger(paths.ledger).events;
+      // Tirion does not enforce the dollar cap on a subscription provider, so the file's own total is checked here.
+      if (fileAtCap(seen, config, file)) {
+        return {
+          ok: false,
+          reason: "spend-cap",
+          detail: `${file} has cost $${fileSpend(seen, file).toFixed(4)}, at its per-file cap of $${config.perFileCapUsd}; no further attempt`,
+          sessionId,
+          subagentSessionId: null,
+          status: null,
+        };
+      }
+      const room = sessionCapUsd(seen, config, sessionId);
       if (room.roomUsd <= 0) {
         return {
           ok: false,

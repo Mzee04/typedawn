@@ -186,7 +186,7 @@ async function repo(dir: string): Promise<string> {
 const GOOD = "export const a: number = 1;\nexport const b: number = a + 1;\n";
 const BAD = "export const a: number = 1;\nexport const b: number = a + 2;\n";
 
-async function loop(attempts: string[], checkOverrides: Partial<Record<CheckName, CheckFn>> = {}, finalText = "") {
+async function loop(attempts: string[], checkOverrides: Partial<Record<CheckName, CheckFn>> = {}, finalText = "", spendUsd = 0) {
   const dir = makeTempDir("loop-");
   const sha = await repo(dir);
   const config: ShiftConfig = {
@@ -200,8 +200,11 @@ async function loop(attempts: string[], checkOverrides: Partial<Record<CheckName
     config, root: dir, night: "dev-2026-12-19-t", file: "client/a.js", headSha: sha,
     workers: {
       checks: { ...DEFAULT_CHECKS, tsc: pass, lint: pass, tests: pass, ...checkOverrides },
-      convert: (prepared) => async (input) => {
+      convert: (prepared, context) => async (input) => {
         seen.push({ attempt: input.attempt, rejection: input.rejection, sessionId: input.sessionId });
+        if (spendUsd > 0) {
+          context.ledger.append({ type: "spend", file: prepared.to, sessionId: "sess_1", attempt: input.attempt, usd: spendUsd, coveredUsd: 0, inputTokens: 1, outputTokens: 1, nightTotalUsd: spendUsd, capUsd: 40 });
+        }
         writeFileSync(join(prepared.worktree, prepared.to), attempts[Math.min(input.attempt, attempts.length) - 1] ?? "");
         return { ok: true, sessionId: "sess_1", subagentSessionId: "sub", costUsd: 0.5, coveredUsd: 0, finalText, status: "completed" };
       },
@@ -240,6 +243,20 @@ describe("retry loop", () => {
     expect(ledger.filter((e) => e.type === "rejected")).toHaveLength(3);
     expect(ledger.filter((e) => e.type === "retry")).toHaveLength(2);
     expect(ledger[ledger.length - 1]).toMatchObject({ type: "parked", reason: "retry-cap" });
+  });
+
+  it("parks spend-cap after attempt 1 when the file has reached its per-file cap, without a retry", async () => {
+    const { report, seen, ledger } = await loop([BAD, GOOD], {}, "", 2.5);
+    expect(report).toMatchObject({ verdict: "parked", parkReason: "spend-cap", attempts: 1 });
+    expect(seen).toHaveLength(1);
+    expect(ledger.filter((e) => e.type === "retry")).toHaveLength(0);
+    expect(ledger[ledger.length - 1]).toMatchObject({ type: "parked", reason: "spend-cap" });
+  });
+
+  it("retries while the file is under its per-file cap", async () => {
+    const { report, seen } = await loop([BAD, GOOD], {}, "", 1);
+    expect(report).toMatchObject({ verdict: "accepted", attempts: 2 });
+    expect(seen).toHaveLength(2);
   });
 
   it("parks runtime-change at once, without a retry", async () => {

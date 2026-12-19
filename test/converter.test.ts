@@ -208,6 +208,17 @@ describe("spend cap in a Tirion session", () => {
   });
 });
 
+describe("per-file cap enforced by TypeDawn", () => {
+  it("does not start a run for a file whose earlier sessions reached the cap", async () => {
+    const s = await setup(["success"]);
+    const ledger = new Ledger(runPaths(s.dir, "runs", NIGHT).ledger, NIGHT);
+    ledger.append({ type: "spend", file: s.wt.to, sessionId: "sess_old", attempt: 1, usd: 2.5, coveredUsd: 2.5, inputTokens: 1, outputTokens: 1, nightTotalUsd: 2.5, capUsd: 40 });
+    const r = await s.run({ attempt: 2 });
+    expect(r).toMatchObject({ ok: false, reason: "spend-cap" });
+    expect(existsSync(join(s.dir, "state"))).toBe(false);
+  });
+});
+
 describe("runTirion", () => {
   it("succeeds and logs tirion_session then spend", async () => {
     const s = await setup(["success"]);

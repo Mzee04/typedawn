@@ -7,7 +7,7 @@ import type { Ledger, LedgerEvent } from "../ledger.ts";
 import { readLedger } from "../ledger.ts";
 import { workPaths, type RunPaths } from "../paths.ts";
 import type { Plan, PlanFile } from "../plan.ts";
-import { mayStartFile } from "../spend.ts";
+import { fileAtCap, mayStartFile } from "../spend.ts";
 import { readAudit, writeAudit, type FileAudit } from "../verifier/verdict.ts";
 import type { FileContext } from "./file-step.ts";
 
@@ -216,7 +216,7 @@ export function createNightGuard(options: NightGuardOptions): NightGuard {
       if (sessionId === null || (end?.type === "shift_finished" && end.status === "provider-down")) {
         continue;
       }
-      if (!mayStartFile(seen, config).start) {
+      if (!mayStartFile(seen, config).start || fileAtCap(seen, config, to)) {
         continue;
       }
       tried.push(file.slug);

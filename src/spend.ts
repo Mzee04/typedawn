@@ -15,6 +15,8 @@ export interface NightSpend {
   paidUsd: number;
 }
 
+const MICROS = 1e6;
+
 type SpendEvent = Extract<LedgerEvent, { type: "spend" }>;
 
 /** Each `(sessionId, attempt)` once: a resumed shift may log the same attempt again. The last line wins. */
@@ -46,6 +48,12 @@ export function sessionSpend(ledger: readonly LedgerEvent[], sessionId: string):
 /** What one file has cost (its typed path is the ledger key), failed and parked attempts included. */
 export function fileSpend(ledger: readonly LedgerEvent[], file: string): number {
   return total(uniqueSpends(ledger).filter((event) => event.file === file)).estimatedUsd;
+}
+
+/** True when the file's spend so far (every attempt, resume and probe on it) has reached `perFileCapUsd`. */
+export function fileAtCap(ledger: readonly LedgerEvent[], config: Pick<ShiftConfig, "perFileCapUsd">, file: string): boolean {
+  // Rounded to a micro-dollar, the unit Tirion reports, so float sums do not hide a spend that equals the cap.
+  return Math.round(fileSpend(ledger, file) * MICROS) >= Math.round(config.perFileCapUsd * MICROS);
 }
 
 /** The mean cost of the night's accepted files so far; `perFileCapUsd` before the first one. */
@@ -87,8 +95,6 @@ export function mayStartFile(
     capUsd: config.nightlySpendCapUsd,
   };
 }
-
-const MICROS = 1e6;
 
 /**
  * Tirion's `session_cost_cap_usd` for one file's session: the smaller of `perFileCapUsd` and what is left of

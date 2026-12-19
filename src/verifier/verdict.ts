@@ -4,7 +4,7 @@ import { writeJsonAtomic } from "../atomic.ts";
 import type { ShiftConfig } from "../config.ts";
 import { writeNightSettings } from "../converter/night-rules.ts";
 import { buildTaskText } from "../converter/prompt.ts";
-import { nightLimits } from "../spend.ts";
+import { fileAtCap, nightLimits } from "../spend.ts";
 import { readLedger } from "../ledger.ts";
 import { runTirion, type TirionResult } from "../converter/tirion.ts";
 import { prepareWorktree, type PreparedWorktree } from "../converter/worktree.ts";
@@ -368,6 +368,10 @@ export function createFileWorkers(options: FileWorkersOptions): {
       evidence.push(
         ledger.append({ type: "rejected", file: prepared.to, attempt, check: outcome.check, errors: outcome.messages }).seq,
       );
+      // Tirion's own dollar cap is not enforced on a plan provider: TypeDawn parks a file that has reached its cap.
+      if (fileAtCap(readLedger(ledger.path).events, options.config, prepared.to)) {
+        return park("spend-cap", `${prepared.to} has reached its per-file cap of $${options.config.perFileCapUsd}; not retried`);
+      }
       if (attempt - base > retryCap) {
         return park("retry-cap", `rejected ${attempt} times; last rejection by ${outcome.check}`);
       }
@@ -393,6 +397,9 @@ export function createFileWorkers(options: FileWorkersOptions): {
     const existing = readAudit(options.paths, context.file.slug);
     if (existing === null || existing.verdict !== "parked") {
       throw new Error(`${context.file.slug} is not parked; nothing to retry`);
+    }
+    if (fileAtCap(readLedger(options.paths.ledger).events, options.config, existing.to)) {
+      return { ok: false, summary: `${existing.to} is at its per-file cap; not resumed`, evidenceSeqs: [] };
     }
     terminal.delete(context.file.slug);
     resuming.set(context.file.slug, { attempt: existing.attempts.length + 1, sessionId });

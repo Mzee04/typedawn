@@ -61,6 +61,16 @@ is installed; nothing from the `@omega` scope. Recipes import `@omega/core`; her
 - `echoModel(id?)` exists in `framework.d.ts`; `createOmega`, `tool`, `OmegaRuntime`,
   `ProviderRegistry`, `ToolRegistry` exist. The durable-run controller's runtime is `new OmegaRuntime({
   providers: new ProviderRegistry().register(echoModel()) })`.
+- **Tirion's cost cap is not enforced on a plan provider (19 Dec 2026, real Tirion 0.5.0.983, Claude plan).** In a real
+  worktree with the night settings file: (1) `[limits] session_cost_cap_usd = 0.01` in the file: the run spent $0.05 and
+  ended `exit_classification: success`, `stop_reason: end_turn`, `outcome.status: completed`. (2) The same cap through
+  `TIRION_SESSION_COST_CAP_USD=0.01`: `tirion doctor` showed "session cost cap $0.01, warns at 85%" yet the run spent $0.02
+  and ended `success`; without it `tirion doctor` says "no tirion session cost cap; subscription-backed provider", so the
+  dollar cap is recognized but not enforced there (the spend is covered). (3) `[limits] max_tool_calls_per_turn = 1` in the
+  same file IS enforced ("denied: per-turn tool-call budget exceeded: limit=1 (limits.max_tool_calls_per_turn)", run went
+  on and completed), so the settings file's `[limits]` is read and the request and tool-call limits bind on every provider.
+  On the Claude plan a single file is therefore bounded by the request and tool-call limits, the file timeout, and
+  TypeDawn's own per-file check; the nightly cap is TypeDawn's.
 - Not verified here (network and Tirion flags): Tirion's own CLI flags are confirmed against
   `tirion --help` in build step 5. SonarQube MCP tool names are confirmed when the
   token exists.
@@ -257,6 +267,11 @@ transition writes the audit file and a ledger line first.
    `outcome`/`stop_reason` of a cap stop (a probe run with a resumed capped session was refused by the sandbox), so the
    classification name from Tirion's docs is matched, plus a few stderr phrases. Omega's `createSpendBudgetLedger` (same cap)
    covers Omega's own calls; for the echo model it stays at zero.
+
+   Per-file cap, enforced by TypeDawn (see section 0, 19 Dec findings): `session_cost_cap_usd` is still written (it should
+   bind on an API-key provider) but is not relied on. After every attempt, if the file's spend so far (all attempts, resumes
+   and probes on it, from the ledger) has reached `perFileCapUsd`, the file is parked `spend-cap` and not retried. The same
+   check runs before every Tirion launch, retry and end-of-night resume, so a file at its cap never starts another attempt.
 
 Idempotency rules: (a) a terminal audit file short-circuits; (b) the worktree is rebuilt from base
 every time the step restarts before `accepted`, so half-typed files never survive; (c) a Tirion

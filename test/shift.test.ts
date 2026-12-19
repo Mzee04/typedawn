@@ -3,12 +3,15 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readLedger } from "../src/ledger.ts";
+import { nightSpend } from "../src/spend.ts";
+import { SPEND_USD, spendFileTool } from "./spend-file-tool.ts";
 import { readEffects } from "../src/shift/fake-file-tool.ts";
 import { readSavedCheckpoint } from "../src/shift/workflow.ts";
 import { makeTempDir } from "./helpers.ts";
 import { makeShiftPlan, runShift, shiftSetup } from "./shift-helpers.ts";
 
 const CHILD = resolve(import.meta.dirname, "child-shift.ts");
+const CHILD_SPEND = resolve(import.meta.dirname, "child-spend-shift.ts");
 
 function sleep(ms: number): Promise<void> {
   return new Promise((done) => setTimeout(done, ms));
@@ -61,6 +64,32 @@ describe("shift kill and resume", () => {
     expect(again.mode).toBe("already-finished");
     expect(count(setup.effectsFile, "report")).toBe(1);
     expect(readLedger(setup.paths.ledger).events).toHaveLength(2);
+  }, 60_000);
+
+  it("counts a spend written before a SIGKILL once after the resume", async () => {
+    const dir = makeTempDir("kill-spend-");
+    const plan = makeShiftPlan(3);
+    const setup = shiftSetup(dir, plan);
+    const child = spawn(process.execPath, [CHILD_SPEND, dir, "hang"], { stdio: "ignore" });
+    const exited = new Promise<NodeJS.Signals | null>((done) => child.once("exit", (_code, signal) => done(signal)));
+    const started = Date.now();
+    const spendOf = (file: string) => readLedger(setup.paths.ledger).events.filter((e) => e.type === "spend" && e.file === file);
+    while (spendOf("f2.ts").length === 0) {
+      if (child.exitCode !== null || Date.now() - started > 30_000) {
+        throw new Error("the shift child never wrote a spend event for f2");
+      }
+      await sleep(25);
+    }
+    child.kill("SIGKILL");
+    expect(await exited).toBe("SIGKILL");
+    expect(nightSpend(readLedger(setup.paths.ledger).events).estimatedUsd).toBeCloseTo(2 * SPEND_USD);
+
+    // The resumed shift redoes f2 and logs the same (sessionId, attempt) again: the night counts it once.
+    const result = await runShift({ ...setup, fileTool: spendFileTool(setup.ledger, false) });
+    expect(result).toEqual({ mode: "resumed", status: "done" });
+    const events = readLedger(setup.paths.ledger).events;
+    expect(spendOf("f2.ts").length).toBe(2);
+    expect(nightSpend(events).estimatedUsd).toBeCloseTo(3 * SPEND_USD);
   }, 60_000);
 
   it("refuses a plan whose hash differs from the checkpoint", async () => {

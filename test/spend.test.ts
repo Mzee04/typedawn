@@ -15,7 +15,7 @@ import {
   waitIsOpen,
   withEndOfNightRetry,
 } from "../src/shift/night-guard.ts";
-import { createOmegaSpendLedger, expectedFileCostUsd, mayStartFile, nightLimits, nightSpend, sessionCapUsd } from "../src/spend.ts";
+import { createOmegaSpendLedger, expectedFileCostUsd, fileAtCap, mayStartFile, nightLimits, nightSpend, sessionCapUsd } from "../src/spend.ts";
 import { writeAudit } from "../src/verifier/verdict.ts";
 import { makeTempDir } from "./helpers.ts";
 import { makeShiftPlan, NIGHT, runShift } from "./shift-helpers.ts";
@@ -210,6 +210,16 @@ describe("provider outage", () => {
     expect(retried).toEqual(["f1:sess_f1", "f2:sess_f2"]);
     expect(readEffects(effects).filter((e) => e.tool === "report")).toHaveLength(1);
     expect((await guard.retryProviderParked()).tried).toEqual([]);
+
+    const atCap = setup();
+    parkProvider(atCap, ["f1"]);
+    atCap.ledger.append(spend("f1.ts", "sess_f1", 1, 2.5));
+    let resumed = 0;
+    const stay = createNightGuard({ config: { ...config, nightlySpendCapUsd: 100 }, paths: atCap.paths, plan: atCap.plan, ledger: atCap.ledger, retryParked: async () => ((resumed += 1), { ok: true, summary: "", evidenceSeqs: [] }) });
+    expect((await stay.retryProviderParked()).tried).toEqual([]);
+    expect(resumed).toBe(0);
+    expect(fileAtCap(atCap.events(), config, "f1.ts")).toBe(true);
+    expect(fileAtCap(atCap.events(), config, "f2.ts")).toBe(false);
 
     const capped = setup();
     parkProvider(capped, ["f1"]);
