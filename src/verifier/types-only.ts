@@ -11,6 +11,8 @@ export type Stripper = "ts-blank-space" | "ts.transpileModule";
 export interface RuntimeConstruct {
   construct: string;
   line: number;
+  /** Set when Tirion can fix it: the construct is rejected with this message instead of parking the file. */
+  fixable?: string;
 }
 
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -64,12 +66,42 @@ const PARAMETER_PROPERTY_MODIFIERS = new Set<ts.SyntaxKind>([
   ts.SyntaxKind.OverrideKeyword,
 ]);
 
-/** Constructs that emit runtime code when the types are stripped. They are refused before any comparison. */
-export function findRuntimeConstructs(source: ts.SourceFile): RuntimeConstruct[] {
-  const found: RuntimeConstruct[] = [];
-  const add = (construct: string, node: ts.Node) => found.push({ construct, line: lineOf(source, node) });
+function hasModifier(node: ts.Node, kind: ts.SyntaxKind): boolean {
+  return ts.canHaveModifiers(node) && (ts.getModifiers(node)?.some((modifier) => modifier.kind === kind) ?? false);
+}
+
+/** Names of the class fields the file declares (a JavaScript class field is real code, so it may stay). */
+function classFieldNames(source: ts.SourceFile): Set<string> {
+  const names = new Set<string>();
   const visit = (node: ts.Node): void => {
-    if (ts.isEnumDeclaration(node)) {
+    if (ts.isPropertyDeclaration(node)) {
+      names.add(node.name.getText(source));
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return names;
+}
+
+/**
+ * Constructs that emit runtime code when the types are stripped. They are refused before any comparison.
+ * A class field without `declare` that the original did not have is fixable (`fixable` holds the message).
+ */
+export function findRuntimeConstructs(source: ts.SourceFile, original?: ts.SourceFile): RuntimeConstruct[] {
+  const found: RuntimeConstruct[] = [];
+  const known = original === undefined ? new Set<string>() : classFieldNames(original);
+  const add = (construct: string, node: ts.Node, fixable?: string) =>
+    found.push({ construct, line: lineOf(source, node), ...(fixable === undefined ? {} : { fixable }) });
+  const visit = (node: ts.Node): void => {
+    if (ts.isPropertyDeclaration(node) && !hasModifier(node, ts.SyntaxKind.DeclareKeyword) && !known.has(node.name.getText(source))) {
+      const name = node.name.getText(source);
+      const type = node.type?.getText(source) ?? "<type>";
+      add(
+        `class field \`${name}\``,
+        node,
+        `class field \`${name}\` at line ${lineOf(source, node)} is a runtime change; declare it with \`declare ${name}: ${type};\``,
+      );
+    } else if (ts.isEnumDeclaration(node)) {
       add(ts.getCombinedModifierFlags(node) & ts.ModifierFlags.Const ? "const enum" : "enum", node);
     } else if (ts.isModuleDeclaration(node) && !ts.isModuleDeclaration(node.parent) && emitsValues(node)) {
       add(node.flags & ts.NodeFlags.Namespace ? "namespace" : "module block", node);
@@ -109,9 +141,36 @@ export function stripTypes(path: string, text: string): { output: string; stripp
   return { output: transpiled.outputText, stripper: "ts.transpileModule" };
 }
 
+/** Replaces every comment with spaces (newlines stay), so comments never count as code. */
+export function blankComments(path: string, text: string): string {
+  const source = parse(path, text);
+  const ranges = new Map<number, number>();
+  const collect = (comments: ts.CommentRange[] | undefined) => {
+    for (const comment of comments ?? []) {
+      ranges.set(comment.pos, comment.end);
+    }
+  };
+  const visit = (node: ts.Node): void => {
+    if (node.kind === ts.SyntaxKind.JsxText) {
+      return;
+    }
+    collect(ts.getLeadingCommentRanges(text, node.getFullStart()));
+    collect(ts.getTrailingCommentRanges(text, node.getEnd()));
+    for (const child of node.getChildren(source)) {
+      visit(child);
+    }
+  };
+  visit(source);
+  let result = text;
+  for (const [pos, end] of [...ranges].sort((a, b) => b[0] - a[0])) {
+    result = result.slice(0, pos) + result.slice(pos, end).replace(/[^\n]/g, " ") + result.slice(end);
+  }
+  return result;
+}
+
 export async function formatJs(text: string, configPath: string): Promise<string> {
   const config = (await prettier.resolveConfig(configPath)) ?? {};
-  const formatted = await prettier.format(text, { ...config, parser: "babel" });
+  const formatted = await prettier.format(blankComments(configPath, text), { ...config, parser: "babel" });
   // Blanking a type-only line leaves an empty line behind; blank lines are not code.
   return formatted.split("\n").filter((line) => line.trim() !== "").join("\n");
 }
@@ -253,7 +312,9 @@ export async function checkTypesOnly(context: CheckContext): Promise<CheckOutcom
   }
   const original = show.stdout;
   const typedSource = parse(context.file, typed);
-  const constructs = findRuntimeConstructs(typedSource);
+  const found = findRuntimeConstructs(typedSource, parse(context.originalPath, original));
+  const fixable = found.filter((c) => c.fixable !== undefined);
+  const constructs = found.filter((c) => c.fixable === undefined);
   if (constructs.length > 0) {
     return {
       status: "park",
@@ -276,9 +337,17 @@ export async function checkTypesOnly(context: CheckContext): Promise<CheckOutcom
       detail: { stripper },
     };
   }
+  if (fixable.length > 0) {
+    return {
+      status: "reject",
+      messages: fixable.map((c) => c.fixable ?? ""),
+      detail: { constructs: fixable.map((c) => `${c.construct}@${c.line}`).join(", ") },
+    };
+  }
   const originalSource = parse(context.originalPath, original);
   const strippedSource = parse(context.originalPath, output);
-  const ast = compareAst(originalSource, strippedSource);
+  // Trees are compared after Prettier: it drops redundant parentheses and keeps those that change meaning.
+  const ast = compareAst(parse(context.originalPath, formattedOriginal), parse(context.originalPath, formattedStripped));
   const detail = {
     stripper,
     originalSha256: sha256(formattedOriginal),

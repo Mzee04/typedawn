@@ -30,6 +30,8 @@ export interface TypeOneReport {
   verdict: "accepted" | "parked";
   parkReason: string | null;
   commit: string | null;
+  /** Accepted as the rename alone (Tirion changed nothing). */
+  renameOnly: boolean;
   sessionIds: string[];
   costUsd: number;
   seconds: number;
@@ -114,6 +116,7 @@ function summarize(audit: FileAudit, extra: { seconds: number; ledger: string; a
     verdict: audit.verdict ?? "parked",
     parkReason: audit.parkReason,
     commit: audit.commit,
+    renameOnly: audit.renameOnly === true,
     sessionIds: [...new Set(audit.attempts.map((attempt) => attempt.sessionId).filter((id): id is string => id !== null))],
     costUsd: audit.totalCostUsd,
     seconds: extra.seconds,
@@ -127,7 +130,7 @@ function summarize(audit: FileAudit, extra: { seconds: number; ledger: string; a
 export function formatReport(report: TypeOneReport): string {
   const lines = [
     `file:     ${report.file} -> ${report.to}`,
-    `verdict:  ${report.verdict}${report.parkReason === null ? "" : ` (${report.parkReason})`}`,
+    `verdict:  ${report.verdict}${report.renameOnly ? " (rename only)" : ""}${report.parkReason === null ? "" : ` (${report.parkReason})`}`,
     `attempts: ${report.attempts}`,
   ];
   for (const rejection of report.rejections) {

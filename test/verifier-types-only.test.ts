@@ -49,6 +49,36 @@ describe("types-only: passes", () => {
   });
 });
 
+describe("types-only: comments, parentheses, class fields", () => {
+  it("ignores an added comment", async () => {
+    const typed = "// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport const a: any = 1; // why\n";
+    expect((await run("export const a = 1;\n", typed)).status).toBe("pass");
+  });
+
+  it("ignores the parentheses left by (x as T).y", async () => {
+    const result = await run("export const f = (x) => x.y;\n", "export const f = (x: unknown) => (x as { y: number }).y;\n");
+    expect(result.status).toBe("pass");
+  });
+
+  it("keeps parentheses that change meaning: (a?.b).c", async () => {
+    const result = await run("export const f = (a) => a?.b.c;\n", "export const f = (a: { b: { c: number } } | undefined) => (a?.b).c;\n");
+    expect(result.status).toBe("reject");
+  });
+
+  it("rejects a class field without declare, with the declare hint", async () => {
+    const result = await run("export class C {\n  m() { return 1; }\n}\n", "export class C {\n  text: string;\n  m() { return 1; }\n}\n");
+    expect(result.status).toBe("reject");
+    if (result.status === "reject") {
+      expect(result.messages[0]).toBe("class field `text` at line 2 is a runtime change; declare it with `declare text: string;`");
+    }
+  });
+
+  it("passes a declare field", async () => {
+    const result = await run("export class C {\n  m() { return 1; }\n}\n", "export class C {\n  declare text: string;\n  m() { return 1; }\n}\n");
+    expect(result.status).toBe("pass");
+  });
+});
+
 describe("types-only: rejects", () => {
   it("a changed expression, with a diff", async () => {
     const result = await run("export const a = 1;\nexport const b = a + 1;\n", "export const a: number = 1;\nexport const b: number = a + 2;\n");

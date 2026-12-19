@@ -42,6 +42,8 @@ export function nightRules(
       `Edit(${file})`,
       ...typecheckCommands.map((command) => `Bash(${command}*)`),
       VERIFIER_JEST_RULE,
+      `Bash(npx eslint ${file})`,
+      `Bash(npx prettier --write ${file})`,
     ],
     deny: ["Bash(npm run typecheck*)", "WebFetch(*)", "WebSearch(*)", "Net(*)", "NetCommand(*)"],
   };

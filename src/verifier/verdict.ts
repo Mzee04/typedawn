@@ -83,6 +83,8 @@ export interface FileAudit {
   verdict: "accepted" | "parked" | null;
   parkReason: ParkReason | null;
   commit: string | null;
+  /** Accepted as the rename alone: Tirion changed nothing and the checks passed. */
+  renameOnly?: boolean;
   summary: string;
   evidenceSeqs: number[];
   totalCostUsd: number;
@@ -295,14 +297,29 @@ export function createFileWorkers(options: FileWorkersOptions): { work: WorkFn; 
       }
       const current = audit.attempts[attempt - 1] ?? newAttempt(attempt);
       const changed = await options.exec("git", ["status", "--porcelain", "--", prepared.to], { cwd: prepared.worktree });
-      const outcome: ChecksResult =
-        changed.stdout.trim() === ""
-          ? await unchanged(ledger, prepared.to)
-          : await runChecks(checkContext, ledger, options.checks);
+      const renameOnly = changed.stdout.trim() === "";
+      const outcome: ChecksResult = await runChecks(checkContext, ledger, options.checks);
       evidence.push(...outcome.proofSeqs);
       current.checks = outcome.checks;
       if (outcome.verdict === "accept") {
         current.verdict = "accepted";
+        if (renameOnly) {
+          // Strict mode is on: a file that typechecks has no implicit any left, so the rename is the conversion.
+          evidence.push(
+            ledger.append({
+              type: "accepted",
+              file: prepared.to,
+              commit: prepared.commit,
+              proofs: outcome.checks,
+              diffStat: "rename only",
+              renameOnly: true,
+            }).seq,
+          );
+          return finish("accepted", true, `accepted ${prepared.to} as a rename only after ${attempt} attempt(s)`, {
+            commit: prepared.commit,
+            renameOnly: true,
+          });
+        }
         const made = await commit(options.exec, prepared, result.sessionId);
         evidence.push(
           ledger.append({ type: "accepted", file: prepared.to, commit: made.commit, proofs: outcome.checks, diffStat: made.diffStat }).seq,
@@ -351,10 +368,4 @@ function recordTirion(audit: FileAudit, attempt: number, result: TirionResult): 
   }
   entry.sessionId = result.sessionId;
   entry.costUsd = result.ok ? result.costUsd : 0;
-}
-
-async function unchanged(ledger: Ledger, file: string): Promise<ChecksResult> {
-  const messages = [`${file} is unchanged since the rename: add real types.`];
-  const seq = ledger.append({ type: "proof", file, check: "types-only", ok: false, detail: { unchanged: "true" } }).seq;
-  return { verdict: "reject", check: "types-only", messages, proofSeqs: [seq], checks: ["types-only:reject"] };
 }

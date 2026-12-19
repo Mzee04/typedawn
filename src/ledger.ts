@@ -29,7 +29,7 @@ interface Payloads {
   rejected: { attempt: number; check: CheckName; errors: string[] };
   retry: { attempt: number; resumeSession: string | null };
   proof: { check: CheckName; ok: boolean; detail: Record<string, string> };
-  accepted: { commit: string; proofs: string[]; diffStat: string };
+  accepted: { commit: string; proofs: string[]; diffStat: string; renameOnly?: true };
   parked: { reason: ParkReason; detail: string };
   killed: { signal: string; phase: string };
   resumed: { fromCheckpoint: number; completed: string[]; redo: string | null };

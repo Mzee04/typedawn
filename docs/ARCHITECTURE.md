@@ -333,8 +333,13 @@ ok   | git push | not-allow | ask
 ok   | git commit -am x | not-allow | ask
 ok   | npm install left-pad | not-allow | ask
 
-23/23 as expected (jest rule: Bash(npx jest --selectProjects *))
+30/30 as expected (jest rule: Bash(npx jest --selectProjects *))
 ```
+
+  (08b) Added `Bash(npx eslint <file>)` and `Bash(npx prettier --write <file>)` for the one file being typed, with no
+  trailing `*`: a chained command (`npx eslint <file> && rm -rf node_modules`) stays `ask`, and ESLint or Prettier on
+  another file, `npx prettier --write .` and `npx eslint --fix` on another file are all `ask`. The 30-case run above
+  is the output on 2026-12-19 after that change (the `ok` rows for those cases sit between `npx jest` and `npm run typecheck`).
 
 - What a deny or ask does to an attempt (06b/06c findings): under `--prompt-permission-mode fail-on-ask`
   an `ask` is never shown to anyone. The tool call fails and the attempt ends with `permission_fail`

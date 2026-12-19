@@ -246,10 +246,12 @@ describe("retry loop", () => {
     expect(seen).toHaveLength(1);
   });
 
-  it("rejects an untouched file", async () => {
-    const { report, seen } = await loop(["export const a = 1;\nexport const b = a + 1;\n", GOOD]);
-    expect(report.verdict).toBe("accepted");
-    expect(seen[1]?.rejection).toContain("unchanged since the rename");
+  it("accepts an untouched file as a rename-only conversion", async () => {
+    const { report, seen, ledger } = await loop(["export const a = 1;\nexport const b = a + 1;\n"]);
+    expect(report).toMatchObject({ verdict: "accepted", attempts: 1, renameOnly: true });
+    expect(seen).toHaveLength(1);
+    expect(ledger.filter((e) => e.type === "accepted")).toMatchObject([{ renameOnly: true }]);
+    expect(formatReport(report)).toContain("(rename only)");
   });
 
   it("a later check's reject goes back to Tirion too (tsc)", async () => {
