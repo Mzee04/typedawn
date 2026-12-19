@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { ShiftConfig } from "../config.ts";
 import type { Exec } from "../exec.ts";
 import { Ledger } from "../ledger.ts";
-import { assertNightId, fileSlug, runPaths } from "../paths.ts";
+import { assertDevNightId, assertNightId, fileSlug, isDevNight, runPaths, type RunPaths } from "../paths.ts";
 import { freezePlan, makePlan, type FreezeResult, type Plan, type PlanFile } from "../plan.ts";
 import { leavesFirstOrder } from "./order.ts";
 import { collectBaselines } from "./baselines.ts";
@@ -19,6 +19,8 @@ export interface SurveyOptions {
   runsDir?: string;
   maxFiles?: number | null;
   now?: () => Date;
+  /** Where the night's files go; a `dev-` night needs it (the caller picked the dev folder). */
+  paths?: RunPaths;
 }
 
 export interface SurveyResult {
@@ -53,10 +55,10 @@ function planFile(path: string, index: number, imports: readonly string[]): Plan
 
 export async function survey(options: SurveyOptions): Promise<SurveyResult> {
   const { config, exec } = options;
-  const night = assertNightId(options.night);
+  const night = options.paths !== undefined && isDevNight(options.night) ? assertDevNightId(options.night) : assertNightId(options.night);
   const now = options.now ?? (() => new Date());
   const maxFiles = options.maxFiles === undefined ? config.maxFiles : options.maxFiles;
-  const paths = runPaths(process.cwd(), options.runsDir ?? config.runsDir, night);
+  const paths = options.paths ?? runPaths(process.cwd(), options.runsDir ?? config.runsDir, night);
 
   const sha = await headSha(exec, config.targetPath);
   const files = await listSourceFiles(exec, config.targetPath, config);

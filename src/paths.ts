@@ -129,6 +129,31 @@ export function runPaths(rootDir: string, runsDir: string, night: string): RunPa
   };
 }
 
+export interface RunsPaths {
+  runs: string;
+  omegaStore: string;
+  schedule: string;
+  tickLog: string;
+  tickLock: string;
+}
+
+/** The files that belong to no single night. */
+export function runsPaths(rootDir: string, runsDir: string): RunsPaths {
+  const runs = resolve(rootDir, runsDir);
+  return {
+    runs,
+    omegaStore: join(runs, "omega", "runs.sqlite"),
+    schedule: join(runs, "schedule.json"),
+    tickLog: join(runs, "tick.log"),
+    tickLock: join(runs, "tick.lock"),
+  };
+}
+
+/** `runs/<night>` for a real night, `<root>/test/.tmp/dev-runs/<night>` for a `dev-` one. */
+export function nightPaths(rootDir: string, runsDir: string, night: string): RunPaths {
+  return isDevNight(night) ? devRunPaths(rootDir, night) : runPaths(rootDir, runsDir, night);
+}
+
 export function auditFilePath(paths: RunPaths, slug: string): string {
   return join(paths.filesDir, `${slug}.json`);
 }

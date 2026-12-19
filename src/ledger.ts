@@ -54,6 +54,8 @@ interface Payloads {
    * resume of the last parked file's session after sleeping `waitMs` (`ok` is its result); `recovered` closes it.
    */
   provider_wait: { phase: "start" | "probe" | "recovered"; sessionId: string | null; ok: boolean | null; waitMs: number; detail: string };
+  /** One run of the shift process: `caffeinate` says whether the machine is held awake for it. */
+  shift_started: { pid: number; runId: string; resumed: boolean; fakeConverter: boolean; caffeinate: "held" | "unavailable" | "off" };
   shift_finished: { status: ShiftStatus };
   check_skipped: { check: CheckName; reason: string };
 }
@@ -88,6 +90,7 @@ const LEDGER_TYPES: readonly string[] = [
   "provider_retry",
   "quota_wait",
   "provider_wait",
+  "shift_started",
   "shift_finished",
   "check_skipped",
 ] satisfies LedgerType[];

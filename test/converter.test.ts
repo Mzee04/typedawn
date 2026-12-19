@@ -37,7 +37,7 @@ function config(dir: string, repo: string): ShiftConfig {
     targetPath: repo, fork: "f", upstream: "u", baseBranch: "main", targetNodeBin: "/nonexistent-bin",
     tirionBin: FAKE, workRoot: join(dir, "work"), runsDir: "runs", supervisorId: "typedawn-converter", staleAfterMs: 300000,
     retryCap: 2, fileTimeoutMs: 5000, nightlySpendCapUsd: 40, perFileCapUsd: 2.5, maxFiles: null, include: [], exclude: [],
-    typecheckCommands: TYPECHECK,
+    typecheckCommands: TYPECHECK, startAt: "22:30",
   };
 }
 

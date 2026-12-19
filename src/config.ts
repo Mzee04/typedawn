@@ -34,11 +34,26 @@ export interface ShiftConfig {
   exclude: string[];
   /** Run from the worktree root; each must exit 0 for the file to typecheck. */
   typecheckCommands: string[];
+  /** Local `HH:MM` the nightly shift becomes due. */
+  startAt: string;
 }
 
 const WHERE = "shift";
 export const DEFAULT_STALE_AFTER_MS = 300_000;
 export const DEFAULT_PER_FILE_CAP_USD = 2.5;
+export const DEFAULT_START_AT = "22:30";
+const START_AT_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+function readStartAt(shift: JsonObject): string {
+  if (shift["startAt"] === undefined) {
+    return DEFAULT_START_AT;
+  }
+  const value = getNonEmptyString(shift, "startAt", WHERE);
+  if (!START_AT_PATTERN.test(value)) {
+    throw new Error(`Invalid "${WHERE}.startAt": must be a local time as HH:MM, got "${value}"`);
+  }
+  return value;
+}
 
 function getPositive(shift: JsonObject, key: string): number {
   const value = getNumber(shift, key, WHERE);
@@ -83,6 +98,7 @@ export function parseShiftConfig(raw: unknown, home: string = homedir()): ShiftC
     include: getStringArray(shift, "include", WHERE),
     exclude: getStringArray(shift, "exclude", WHERE),
     typecheckCommands: getStringArray(shift, "typecheckCommands", WHERE),
+    startAt: readStartAt(shift),
   };
 }
 
