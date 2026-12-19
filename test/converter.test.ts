@@ -36,7 +36,7 @@ function config(dir: string, repo: string): ShiftConfig {
   return {
     targetPath: repo, fork: "f", upstream: "u", baseBranch: "main", targetNodeBin: "/nonexistent-bin",
     tirionBin: FAKE, workRoot: join(dir, "work"), runsDir: "runs", supervisorId: "typedawn-converter", staleAfterMs: 300000,
-    retryCap: 2, fileTimeoutMs: 5000, nightlySpendCapUsd: 40, maxFiles: null, include: [], exclude: [],
+    retryCap: 2, fileTimeoutMs: 5000, nightlySpendCapUsd: 40, perFileCapUsd: 2.5, maxFiles: null, include: [], exclude: [],
     typecheckCommands: TYPECHECK,
   };
 }
@@ -171,6 +171,40 @@ describe("task text and rules", () => {
     expect(parseResetDelay("quota exhausted; resets in 1h 30m")).toBe(5_400_000);
     expect(parseResetDelay("quota exhausted; resets in 45s")).toBe(45_000);
     expect(parseResetDelay("nothing")).toBeNull();
+  });
+});
+
+describe("spend cap in a Tirion session", () => {
+  it("writes [limits] that shrink as the night's spend grows", async () => {
+    const s = await setup(["success"]);
+    await s.run();
+    const first = readFileSync(join(s.wt.worktree, "tirion-settings.toml"), "utf8");
+    expect(first).toContain("[limits]");
+    expect(first).toContain("session_cost_cap_usd = 2.5");
+    expect(first).toContain("max_model_requests_per_turn = ");
+    expect(first).toContain("max_tool_calls_per_turn = ");
+    const t = await setup(["success"]);
+    const ledger = new Ledger(runPaths(t.dir, "runs", NIGHT).ledger, NIGHT);
+    ledger.append({ type: "spend", file: "x.ts", sessionId: "sess_other", attempt: 1, usd: 39, coveredUsd: 0, inputTokens: 1, outputTokens: 1, nightTotalUsd: 39, capUsd: 40 });
+    await t.run();
+    expect(readFileSync(join(t.wt.worktree, "tirion-settings.toml"), "utf8")).toContain("session_cost_cap_usd = 1\n");
+  });
+
+  it("parks only the file whose run stops at its cap, with spend-cap", async () => {
+    const s = await setup(["budget-cap"]);
+    const r = await s.run();
+    expect(r).toMatchObject({ ok: false, reason: "spend-cap" });
+    expect(s.calls()).toHaveLength(1);
+    expect(s.events().filter((e) => e.type === "spend")).toHaveLength(1);
+  });
+
+  it("does not launch a resumed session that has used up its cap", async () => {
+    const s = await setup(["success"]);
+    const ledger = new Ledger(runPaths(s.dir, "runs", NIGHT).ledger, NIGHT);
+    ledger.append({ type: "spend", file: s.wt.to, sessionId: "sess_full", attempt: 1, usd: 2.5, coveredUsd: 0, inputTokens: 1, outputTokens: 1, nightTotalUsd: 2.5, capUsd: 40 });
+    const r = await s.run({ sessionId: "sess_full", attempt: 2 });
+    expect(r).toMatchObject({ ok: false, reason: "spend-cap" });
+    expect(existsSync(join(s.dir, "state"))).toBe(false);
   });
 });
 

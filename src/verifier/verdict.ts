@@ -4,6 +4,8 @@ import { writeJsonAtomic } from "../atomic.ts";
 import type { ShiftConfig } from "../config.ts";
 import { writeNightSettings } from "../converter/night-rules.ts";
 import { buildTaskText } from "../converter/prompt.ts";
+import { nightLimits } from "../spend.ts";
+import { readLedger } from "../ledger.ts";
 import { runTirion, type TirionResult } from "../converter/tirion.ts";
 import { prepareWorktree, type PreparedWorktree } from "../converter/worktree.ts";
 import type { Exec } from "../exec.ts";
@@ -142,6 +144,8 @@ interface Pending {
   first: TirionResult;
   convert: ConvertFn;
   audit: FileAudit;
+  /** Attempts already made before this run of the file (a retry of a parked file resumes after them). */
+  base: number;
 }
 
 export function tirionConvert(options: FileWorkersOptions, context: FileContext, prepared: PreparedWorktree): ConvertFn {
@@ -190,10 +194,16 @@ async function commit(exec: Exec, prepared: PreparedWorktree, sessionId: string 
  * Converter attempt; `verify` runs the checks and, on a reject, the retry loop (Converter resumes the same
  * Tirion session with the exact messages), then commits on accept or parks.
  */
-export function createFileWorkers(options: FileWorkersOptions): { work: WorkFn; verify: VerifyFn } {
+export function createFileWorkers(options: FileWorkersOptions): {
+  work: WorkFn;
+  verify: VerifyFn;
+  retryParked: (context: FileContext, sessionId: string) => Promise<Verdict>;
+} {
   const now = options.now ?? (() => new Date());
   const pending = new Map<string, Pending>();
   const terminal = new Map<string, FileAudit>();
+  /** Files parked `provider-unavailable` that are being run once more, resuming their session. */
+  const resuming = new Map<string, { attempt: number; sessionId: string }>();
 
   const save = (audit: FileAudit, state: AuditState) => {
     audit.state = state;
@@ -208,6 +218,8 @@ export function createFileWorkers(options: FileWorkersOptions): { work: WorkFn; 
       terminal.set(file.slug, existing);
       return { summary: existing.summary };
     }
+    const resumeFrom = resuming.get(file.slug);
+    resuming.delete(file.slug);
     const prepared = await prepareWorktree({
       exec: options.exec,
       targetPath: options.config.targetPath,
@@ -218,8 +230,13 @@ export function createFileWorkers(options: FileWorkersOptions): { work: WorkFn; 
       headSha: context.plan.target.headSha,
       ledger,
     });
-    writeNightSettings(prepared.worktree, prepared.to, options.config.typecheckCommands);
-    const audit: FileAudit = {
+    writeNightSettings(
+      prepared.worktree,
+      prepared.to,
+      options.config.typecheckCommands,
+      nightLimits(readLedger(ledger.path).events, options.config, resumeFrom?.sessionId ?? null),
+    );
+    const audit: FileAudit = resumeFrom === undefined ? {
       slug: file.slug,
       path: file.path,
       to: prepared.to,
@@ -233,15 +250,20 @@ export function createFileWorkers(options: FileWorkersOptions): { work: WorkFn; 
       totalCostUsd: 0,
       startedAt: now().toISOString(),
       finishedAt: null,
-    };
+    } : { ...(existing as FileAudit), state: "renamed", verdict: null, parkReason: null, finishedAt: null, evidenceSeqs: [], summary: "" };
     save(audit, "renamed");
     const convert = (options.convert ?? ((p, c) => tirionConvert(options, c, p)))(prepared, context);
-    audit.attempts.push(newAttempt(1));
+    const base = resumeFrom === undefined ? 0 : resumeFrom.attempt - 1;
+    const attempt = base + 1;
+    if (resumeFrom !== undefined) {
+      ledger.append({ type: "retry", file: prepared.to, attempt, resumeSession: resumeFrom.sessionId });
+    }
+    audit.attempts.push(newAttempt(attempt));
     save(audit, "typing");
-    const first = await convert({ attempt: 1, sessionId: null });
-    recordTirion(audit, 1, first);
+    const first = await convert({ attempt, sessionId: resumeFrom?.sessionId ?? null });
+    recordTirion(audit, attempt, first);
     save(audit, "verifying");
-    pending.set(file.slug, { prepared, first, convert, audit });
+    pending.set(file.slug, { prepared, first, convert, audit, base });
     const summary = first.ok ? `typed ${prepared.to} (session ${first.sessionId})` : `Tirion failed on ${prepared.to}: ${first.detail}`;
     audit.summary = summary;
     return { summary };
@@ -257,7 +279,7 @@ export function createFileWorkers(options: FileWorkersOptions): { work: WorkFn; 
     if (job === undefined) {
       throw new Error(`verify called for ${file.slug} before its work step`);
     }
-    const { prepared, audit, convert } = job;
+    const { prepared, audit, convert, base } = job;
     const retryCap = options.retryCap ?? plan.caps.retryCap;
     const checkContext: CheckContext = {
       exec: options.exec,
@@ -295,7 +317,7 @@ export function createFileWorkers(options: FileWorkersOptions): { work: WorkFn; 
     };
 
     let result = job.first;
-    for (let attempt = 1; ; attempt += 1) {
+    for (let attempt = base + 1; ; attempt += 1) {
       if (!result.ok) {
         return park(result.reason, result.detail);
       }
@@ -346,7 +368,7 @@ export function createFileWorkers(options: FileWorkersOptions): { work: WorkFn; 
       evidence.push(
         ledger.append({ type: "rejected", file: prepared.to, attempt, check: outcome.check, errors: outcome.messages }).seq,
       );
-      if (attempt > retryCap) {
+      if (attempt - base > retryCap) {
         return park("retry-cap", `rejected ${attempt} times; last rejection by ${outcome.check}`);
       }
       const resumeSession = result.sessionId;
@@ -363,7 +385,25 @@ export function createFileWorkers(options: FileWorkersOptions): { work: WorkFn; 
     }
   };
 
-  return { work, verify };
+  /**
+   * One more run of a file parked `provider-unavailable`: its worktree is rebuilt from the base (as any redo is)
+   * and its own Tirion session is resumed under the next attempt number, so its spend is a new `(sessionId, attempt)`.
+   */
+  const retryParked = async (context: FileContext, sessionId: string): Promise<Verdict> => {
+    const existing = readAudit(options.paths, context.file.slug);
+    if (existing === null || existing.verdict !== "parked") {
+      throw new Error(`${context.file.slug} is not parked; nothing to retry`);
+    }
+    terminal.delete(context.file.slug);
+    resuming.set(context.file.slug, { attempt: existing.attempts.length + 1, sessionId });
+    existing.state = "typing";
+    existing.verdict = null;
+    writeAudit(options.paths, existing);
+    const done = await work(context);
+    return verify(context, done);
+  };
+
+  return { work, verify, retryParked };
 }
 
 /** Tirion starts its final answer with `NEEDS-HUMAN:` when the file cannot be typed without a runtime change. */

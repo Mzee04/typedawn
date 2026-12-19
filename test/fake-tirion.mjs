@@ -40,6 +40,9 @@ if (step === "success") {
   if (step === "incomplete-changed") writeFileSync("client/a.ts", "export const a: number = 1;\n");
   process.stdout.write(result("incomplete", "incomplete", "max_steps"));
   process.exit(1);
+} else if (step === "budget-cap") {
+  process.stdout.write(result("incomplete", "budget_cap", "cost_cap"));
+  process.exit(1);
 } else if (step === "permission-fail") {
   process.stdout.write(result("failed", "permission_fail", "permission_denied"));
   process.exit(1);

@@ -27,6 +27,8 @@ export interface ShiftConfig {
   retryCap: number;
   fileTimeoutMs: number;
   nightlySpendCapUsd: number;
+  /** Tirion's own hard cap on one file's session (`[limits] session_cost_cap_usd`), before the night's remainder lowers it. */
+  perFileCapUsd: number;
   maxFiles: number | null;
   include: string[];
   exclude: string[];
@@ -36,6 +38,15 @@ export interface ShiftConfig {
 
 const WHERE = "shift";
 export const DEFAULT_STALE_AFTER_MS = 300_000;
+export const DEFAULT_PER_FILE_CAP_USD = 2.5;
+
+function getPositive(shift: JsonObject, key: string): number {
+  const value = getNumber(shift, key, WHERE);
+  if (value <= 0) {
+    throw new Error(`${WHERE}.${key} must be above 0, got ${value}`);
+  }
+  return value;
+}
 
 export function expandHome(path: string, home: string = homedir()): string {
   if (path === "~") {
@@ -67,6 +78,7 @@ export function parseShiftConfig(raw: unknown, home: string = homedir()): ShiftC
     retryCap: getInteger(shift, "retryCap", WHERE),
     fileTimeoutMs: getInteger(shift, "fileTimeoutMs", WHERE, 1),
     nightlySpendCapUsd: getNumber(shift, "nightlySpendCapUsd", WHERE),
+    perFileCapUsd: shift["perFileCapUsd"] === undefined ? DEFAULT_PER_FILE_CAP_USD : getPositive(shift, "perFileCapUsd"),
     maxFiles: getNullableInteger(shift, "maxFiles", WHERE, 1),
     include: getStringArray(shift, "include", WHERE),
     exclude: getStringArray(shift, "exclude", WHERE),

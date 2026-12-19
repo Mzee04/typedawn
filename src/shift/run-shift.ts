@@ -42,10 +42,12 @@ function slugs(nodeIds: readonly string[]): string[] {
 export async function runShift(options: RunShiftOptions): Promise<RunShiftResult> {
   const { plan, paths, ledger } = options;
   const finished = readLedger(paths.ledger).events.find((event) => event.type === "shift_finished");
-  if (finished !== undefined && finished.type === "shift_finished") {
+  const saved = readSavedCheckpoint(paths);
+  // The file step may write `shift_finished` (capped, provider-down) before the report runs; a kill in between
+  // must still resume into the report, so only a finished checkpoint (or none) means the night is over.
+  if (finished !== undefined && finished.type === "shift_finished" && (saved === undefined || saved.checkpoint.phase === "finished")) {
     return { mode: "already-finished", status: finished.status };
   }
-  const saved = readSavedCheckpoint(paths);
   if (saved !== undefined && saved.planHash !== plan.planHash) {
     throw new Error(
       `Checkpoint ${paths.checkpoint} belongs to plan ${saved.planHash}, not ${plan.planHash}; refusing to resume`,
@@ -73,6 +75,11 @@ export async function runShift(options: RunShiftOptions): Promise<RunShiftResult
       { input: checkpoint.state.input as never },
       { checkpoint },
     );
+  }
+  // A status the file step already wrote (capped, provider-down) stands; the report step still ran.
+  const early = readLedger(paths.ledger).events.find((event) => event.type === "shift_finished");
+  if (early !== undefined && early.type === "shift_finished") {
+    return { mode: saved === undefined ? "started" : "resumed", status: early.status };
   }
   const status = output.status === "succeeded" ? reportedStatus(output.output) : "failed";
   ledger.append({ type: "shift_finished", status });

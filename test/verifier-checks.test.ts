@@ -192,7 +192,7 @@ async function loop(attempts: string[], checkOverrides: Partial<Record<CheckName
   const config: ShiftConfig = {
     targetPath: join(dir, "target"), fork: "f", upstream: "u", baseBranch: "main", targetNodeBin: "/nonexistent",
     tirionBin: "unused", workRoot: join(dir, "work"), runsDir: "runs", supervisorId: "s", staleAfterMs: 1,
-    retryCap: 2, fileTimeoutMs: 1000, nightlySpendCapUsd: 40, maxFiles: null, include: [], exclude: [], typecheckCommands: TYPECHECK,
+    retryCap: 2, fileTimeoutMs: 1000, nightlySpendCapUsd: 40, perFileCapUsd: 2.5, maxFiles: null, include: [], exclude: [], typecheckCommands: TYPECHECK,
   };
   const seen: { attempt: number; rejection: string | undefined; sessionId: string | null }[] = [];
   const pass: CheckFn = async () => ({ status: "pass", detail: {} });
@@ -289,7 +289,7 @@ describe("type-one failure handling", () => {
   it("parks when Tirion fails", async () => {
     const dir = makeTempDir("loop-");
     const sha = await repo(dir);
-    const config = { targetPath: join(dir, "target"), fork: "f", upstream: "u", baseBranch: "main", targetNodeBin: "", tirionBin: "x", workRoot: join(dir, "work"), runsDir: "runs", supervisorId: "s", staleAfterMs: 1, retryCap: 2, fileTimeoutMs: 1000, nightlySpendCapUsd: 1, maxFiles: null, include: [], exclude: [], typecheckCommands: TYPECHECK } satisfies ShiftConfig;
+    const config = { targetPath: join(dir, "target"), fork: "f", upstream: "u", baseBranch: "main", targetNodeBin: "", tirionBin: "x", workRoot: join(dir, "work"), runsDir: "runs", supervisorId: "s", staleAfterMs: 1, retryCap: 2, fileTimeoutMs: 1000, nightlySpendCapUsd: 1, perFileCapUsd: 2.5, maxFiles: null, include: [], exclude: [], typecheckCommands: TYPECHECK } satisfies ShiftConfig;
     const report = await typeOne({
       config, root: dir, night: "dev-2026-12-19-u", file: "client/a.js", headSha: sha,
       workers: { convert: () => async () => ({ ok: false, reason: "tirion-timeout", detail: "slow", sessionId: null, subagentSessionId: null, status: null }) },

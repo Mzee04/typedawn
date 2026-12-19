@@ -38,6 +38,8 @@ describe("config", () => {
     expect(config.workRoot).toBe("/h/work");
     expect(config.maxFiles).toBeNull();
     expect(parseShiftConfig({ shift: { ...shift, maxFiles: 3 } }, "/h").maxFiles).toBe(3);
+    expect(config.perFileCapUsd).toBe(2.5);
+    expect(parseShiftConfig({ shift: { ...shift, perFileCapUsd: 1.25 } }, "/h").perFileCapUsd).toBe(1.25);
   });
 
   it("rejects a non-object and a missing shift", () => {
@@ -51,6 +53,8 @@ describe("config", () => {
     ["retryCap", -1],
     ["fileTimeoutMs", 0],
     ["nightlySpendCapUsd", "40"],
+    ["perFileCapUsd", 0],
+    ["perFileCapUsd", "2"],
     ["maxFiles", 0],
     ["runsDir", undefined],
   ])("names the bad field %s", (key, value) => {

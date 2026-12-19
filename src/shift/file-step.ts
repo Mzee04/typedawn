@@ -2,6 +2,7 @@ import { tool, type ToolDefinition } from "@future-agi/omega-core";
 import type { Ledger } from "../ledger.ts";
 import type { NightMailbox, Verdict } from "../handoff/mailbox.ts";
 import type { Plan, PlanFile } from "../plan.ts";
+import type { NightGuard } from "./night-guard.ts";
 import { FILE_TOOL_NAME } from "./workflow.ts";
 
 export interface FileContext {
@@ -21,6 +22,8 @@ export interface HandoffFileToolOptions {
   mailbox: NightMailbox;
   work: WorkFn;
   verify: VerifyFn;
+  /** Spend cap and provider outage checks before a file starts; without it every file runs. */
+  guard?: Pick<NightGuard, "before">;
 }
 
 /**
@@ -45,6 +48,10 @@ export function createHandoffFileTool(options: HandoffFileToolOptions): ToolDefi
         throw new Error(`Slug "${input.slug}" is not in plan ${plan.planHash}`);
       }
       const context: FileContext = { plan, file, ledger };
+      // A file already running is never cut off; this only decides whether the next one may start.
+      if (options.guard !== undefined && (await options.guard.before(file)) === "stop") {
+        return { slug: file.slug, state: "parked" };
+      }
       await mailbox.open();
       await mailbox.delegate(file.path);
       await mailbox.claim(file.path);

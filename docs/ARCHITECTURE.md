@@ -237,8 +237,26 @@ transition writes the audit file and a ledger line first.
    Provider drops: when Tirion exits 75, or its stderr says `provider stream failed`, it is not a
    rejection. Wait 30 s, then 60 s, then 120 s, then rerun with `--resume <same session id>`, at most
    5 times per attempt, logging a `provider_retry` ledger event each time. After that the file is parked
-   with reason `provider-unavailable`. If three files in a row park that way, the shift stops cleanly with
-   `shift_finished` status `provider-down`.
+   with reason `provider-unavailable`. If three files in a row park that way, the shift pauses (09): a
+   `provider_wait` ledger event (`start`), then every 10 minutes one probe resumes the last parked file's own Tirion
+   session with "Reply OK, nothing else" (fail-on-ask, all tools denied; a fresh tiny session is no probe, those kept
+   working in the 19 Dec 2026 outage). Each probe is a `provider_wait` `probe` event and a `spend` event; on success
+   (`recovered`) the shift carries on. After 3 hours of failed probes in all for the night it ends `provider-down`.
+   A kill during a wait resumes into the open wait (no second `start`). Before the report, each file parked
+   `provider-unavailable` is run once more (resuming its session) if the cap allows. Waiting is real time in the
+   ledger; the report shows it as waiting, not work.
+
+   Spend cap (09): the cap counts the ESTIMATED cost of every attempt, covered by the Claude plan or not, so it means
+   the same on a plan and on an API key (`paid` = estimated minus covered is reported beside it). Before a file starts,
+   if spent + expected cost of one file (mean of accepted files, `perFileCapUsd` before the first) would pass
+   `nightlySpendCapUsd`, that file and all remaining are parked `spend-cap`, `shift_finished capped` is written and the
+   report still runs. Inside each session the night settings file carries `[limits] session_cost_cap_usd` = min(`perFileCapUsd`,
+   what the session has cost + what the night has left), `max_model_requests_per_turn = 60`, `max_tool_calls_per_turn = 80`
+   (the session-06 attempts cost $0.04 to $0.11, so these allow ~3x the usual work and stop a loop early). A run that stops
+   with `exit_classification: budget_cap` parks that file only (`spend-cap`). Not confirmed live: the stderr wording and exact
+   `outcome`/`stop_reason` of a cap stop (a probe run with a resumed capped session was refused by the sandbox), so the
+   classification name from Tirion's docs is matched, plus a few stderr phrases. Omega's `createSpendBudgetLedger` (same cap)
+   covers Omega's own calls; for the echo model it stays at zero.
 
 Idempotency rules: (a) a terminal audit file short-circuits; (b) the worktree is rebuilt from base
 every time the step restarts before `accepted`, so half-typed files never survive; (c) a Tirion

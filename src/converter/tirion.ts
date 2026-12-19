@@ -12,7 +12,8 @@ import { readLedger } from "../ledger.ts";
 import { exec } from "../exec.ts";
 import type { RunPaths } from "../paths.ts";
 import { INSTRUCTION } from "./prompt.ts";
-import { TRUST_ENV } from "./night-rules.ts";
+import { TRUST_ENV, writeNightSettings } from "./night-rules.ts";
+import { nightLimits, nightSpend as nightSpendOf, sessionCapUsd } from "../spend.ts";
 
 export const MAX_PROVIDER_RETRIES = 5;
 export const PROVIDER_BASE_WAIT_MS = 30_000;
@@ -187,13 +188,44 @@ export function errorDetail(stderr: string, lastLines = 4, maxChars = 1500): str
 }
 
 function nightSpend(paths: RunPaths): number {
-  const seen = new Map<string, number>();
-  for (const event of readLedger(paths.ledger).events) {
-    if (event.type === "spend") {
-      seen.set(`${event.sessionId}#${event.attempt}`, event.usd);
-    }
+  return nightSpendOf(readLedger(paths.ledger).events).estimatedUsd;
+}
+
+/**
+ * Tirion stops a run at its `session_cost_cap_usd` with `exit_classification: budget_cap` (named in Tirion's
+ * exit classification list; a live run could not be made here, so the stderr wording is matched too).
+ */
+export function isBudgetCapStop(parsed: Parsed | null, stderr: string): boolean {
+  return parsed?.classification === "budget_cap" || /session cost cap|cost cap (reached|exceeded)|spending cap|budget cap/i.test(stderr);
+}
+
+/** Every attempt's usage is logged, failed and parked ones too, or the nightly cap undercounts. Once per `(sessionId, attempt)`. */
+function recordSpend(
+  options: Pick<TirionRunOptions, "config" | "paths" | "ledger" | "file">,
+  sessionId: string,
+  attempt: number,
+  parsed: Parsed | null,
+): Usage | null {
+  const { config, paths, ledger, file } = options;
+  if (hasSpend(paths, sessionId, attempt)) {
+    return null;
   }
-  return [...seen.values()].reduce((sum, usd) => sum + usd, 0);
+  const spend = attemptSpend(paths, sessionId, parsed);
+  if (spend !== null) {
+    ledger.append({
+      type: "spend",
+      file,
+      sessionId,
+      attempt,
+      usd: spend.costUsd,
+      coveredUsd: spend.coveredUsd,
+      inputTokens: spend.inputTokens,
+      outputTokens: spend.outputTokens,
+      nightTotalUsd: nightSpend(paths) + spend.costUsd,
+      capUsd: config.nightlySpendCapUsd,
+    });
+  }
+  return spend;
 }
 
 /** What the ledger already holds for one Tirion session (every attempt's spend). */
@@ -284,6 +316,21 @@ export async function runTirion(options: TirionRunOptions): Promise<TirionResult
   try {
     for (;;) {
       const resumed = sessionId !== null;
+      // The cap is recomputed for every launch: a retry or resume of the same session counts what the session
+      // has already cost against the same per-file cap, and the night's remainder only shrinks.
+      const room = sessionCapUsd(readLedger(paths.ledger).events, config, sessionId);
+      if (room.roomUsd <= 0) {
+        return {
+          ok: false,
+          reason: "spend-cap",
+          detail: `no room left for this session: it has cost $${room.spentUsd.toFixed(4)} against a cap of $${room.capUsd.toFixed(4)}`,
+          sessionId,
+          subagentSessionId: null,
+          status: null,
+        };
+      }
+      const limits = nightLimits(readLedger(paths.ledger).events, config, sessionId);
+      writeNightSettings(options.worktree, file, config.typecheckCommands, limits);
       const profile = createShellSubagentProfile({
         id: `tirion-${attempt}${resumed ? "-resume" : ""}`,
         name: "Tirion",
@@ -337,23 +384,7 @@ export async function runTirion(options: TirionRunOptions): Promise<TirionResult
         subagentSessionId,
         exitStatus: exitCode,
       });
-      // Every attempt's usage is logged, failed and parked ones too, or the nightly cap undercounts.
-      const spendId = sessionId ?? "unknown";
-      const spend = hasSpend(paths, spendId, attempt) ? null : attemptSpend(paths, spendId, parsed);
-      if (spend !== null) {
-        ledger.append({
-          type: "spend",
-          file,
-          sessionId: spendId,
-          attempt,
-          usd: spend.costUsd,
-          coveredUsd: spend.coveredUsd,
-          inputTokens: spend.inputTokens,
-          outputTokens: spend.outputTokens,
-          nightTotalUsd: nightSpend(paths) + spend.costUsd,
-          capUsd: config.nightlySpendCapUsd,
-        });
-      }
+      recordSpend(options, sessionId ?? "unknown", attempt, parsed);
       const status = parsed?.status ?? null;
       const park = (reason: ParkReason, detail: string): TirionResult => ({
         ok: false,
@@ -374,6 +405,10 @@ export async function runTirion(options: TirionRunOptions): Promise<TirionResult
       });
       if (exitCode === 0 && status === "completed" && sessionId !== null) {
         return succeed(status);
+      }
+      // Tirion's own per-file cap: this file only is parked; the shift goes on with the next one.
+      if (isBudgetCapStop(parsed, stderr)) {
+        return park("spend-cap", `Tirion stopped at its session cost cap of $${limits.sessionCostCapUsd.toFixed(4)} (${parsed?.classification ?? "?"}/${parsed?.stopReason ?? "?"})`);
       }
       // `incomplete` (e.g. step or budget stop) with the file changed is handed on: the Verifier decides.
       if (status === "incomplete" && sessionId !== null && (await fileChanged(options.worktree, file))) {
@@ -411,6 +446,104 @@ export async function runTirion(options: TirionRunOptions): Promise<TirionResult
       }
       return park("tirion-failed", `exit ${exitCode}: ${errorDetail(stderr)}`);
     }
+  } finally {
+    supervisor.dispose();
+  }
+}
+
+export const PROBE_PROMPT = "Reply OK, nothing else";
+/** Probe spend is logged under `PROBE_ATTEMPT_BASE + n` so it never collides with a real attempt's `(sessionId, attempt)`. */
+export const PROBE_ATTEMPT_BASE = 1000;
+const PROBE_TIMEOUT_SECS = 120;
+
+export interface ProbeOptions {
+  config: ShiftConfig;
+  paths: RunPaths;
+  ledger: Ledger;
+  /** Ledger file key of the parked file the probe resumes. */
+  file: string;
+  worktree: string;
+  /** The parked file's own Tirion session. */
+  sessionId: string;
+  env?: Record<string, string>;
+  graceMs?: number;
+}
+
+export interface ProbeResult {
+  ok: boolean;
+  detail: string;
+  costUsd: number;
+}
+
+/**
+ * One probe of the provider: resumes the parked file's own session with a one-word question, fail-on-ask and
+ * every tool denied. A fresh tiny session is no probe: those kept working during the 19 Dec 2026 outage while
+ * long and resumed sessions failed. One launch, no retries; the caller waits and decides. Its cost is logged as
+ * a `spend` event like any attempt.
+ */
+export async function probeTirion(options: ProbeOptions): Promise<ProbeResult> {
+  const { config, paths, worktree } = options;
+  const home = process.env["HOME"] ?? homedir();
+  const sandbox = new LocalSandbox({
+    mode: "local",
+    root: worktree,
+    inheritEnv: false,
+    confineShell: "off",
+    extraWritablePaths: [join(home, ".tirion"), join(home, ".claude")],
+    env: { PATH: `${config.targetNodeBin}:${process.env["PATH"] ?? ""}`, HOME: home, ...loginEnv() },
+  });
+  const supervisor = new SubagentSupervisor({
+    store: new FileSubagentSessionStore(paths.subagentSessions),
+    supervisorId: config.supervisorId,
+  });
+  try {
+    const profile = createShellSubagentProfile({
+      id: "tirion-probe",
+      name: "Tirion probe",
+      command: config.tirionBin,
+      args: [
+        "-C",
+        worktree,
+        "--prompt",
+        PROBE_PROMPT,
+        "--access",
+        "manual",
+        "--prompt-permission-mode",
+        "fail-on-ask",
+        "--deny-tool",
+        "*",
+        "--timeout",
+        String(PROBE_TIMEOUT_SECS),
+        "--format",
+        "result-json",
+        "--resume",
+        options.sessionId,
+      ],
+      env: { ...TRUST_ENV, HOME: home, ...loginEnv(), ...options.env },
+      timeoutMs: PROBE_TIMEOUT_SECS * 1000 + (options.graceMs ?? TIMEOUT_GRACE_MS),
+    });
+    const started = await supervisor.start({ task: PROBE_PROMPT, stdin: "", profile, sandbox, cwd: worktree });
+    let record: Awaited<ReturnType<typeof supervisor.wait>> | null = null;
+    let waitError = "";
+    try {
+      record = await supervisor.wait(started.id);
+    } catch (error) {
+      waitError = error instanceof Error ? error.message : String(error);
+    }
+    const stdout = record?.result?.stdout ?? "";
+    const stderr = record?.result?.stderr ?? record?.error ?? waitError;
+    const exitCode = record?.result?.exitCode ?? -1;
+    const parsed = parseResultJson(stdout);
+    const probes = readLedger(paths.ledger).events.filter(
+      (event) => event.type === "spend" && event.sessionId === options.sessionId && event.attempt >= PROBE_ATTEMPT_BASE,
+    ).length;
+    const spend = recordSpend(options, options.sessionId, PROBE_ATTEMPT_BASE + probes, parsed);
+    const ok = exitCode === 0 && parsed?.status === "completed";
+    return {
+      ok,
+      detail: ok ? "answered" : `exit ${exitCode}: ${errorDetail(stderr) || tail(stderr, 2) || "no answer"}`,
+      costUsd: spend?.costUsd ?? 0,
+    };
   } finally {
     supervisor.dispose();
   }

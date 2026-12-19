@@ -18,6 +18,7 @@
     "retryCap": 2,
     "fileTimeoutMs": 900000,
     "nightlySpendCapUsd": 40,
+    "perFileCapUsd": 2.5,
     "maxFiles": null,
     "typecheckCommands": [
       "npx tsc --noEmit --preserveSymlinks -p ./client/tsconfig.json",

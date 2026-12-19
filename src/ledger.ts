@@ -49,6 +49,11 @@ interface Payloads {
   };
   provider_retry: { attempt: number; retry: number; exitCode: number; waitMs: number };
   quota_wait: { attempt: number; until: string; waitMs: number };
+  /**
+   * The shift paused after three `provider-unavailable` parks in a row. `start` opens the wait; each `probe` is one
+   * resume of the last parked file's session after sleeping `waitMs` (`ok` is its result); `recovered` closes it.
+   */
+  provider_wait: { phase: "start" | "probe" | "recovered"; sessionId: string | null; ok: boolean | null; waitMs: number; detail: string };
   shift_finished: { status: ShiftStatus };
   check_skipped: { check: CheckName; reason: string };
 }
@@ -82,6 +87,7 @@ const LEDGER_TYPES: readonly string[] = [
   "spend",
   "provider_retry",
   "quota_wait",
+  "provider_wait",
   "shift_finished",
   "check_skipped",
 ] satisfies LedgerType[];

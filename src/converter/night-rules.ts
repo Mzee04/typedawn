@@ -59,10 +59,18 @@ export function nightRules(
   };
 }
 
+/** Tirion's `[limits]` for one file's session, from `nightLimits` in spend.ts. */
+export interface LimitsSetting {
+  sessionCostCapUsd: number;
+  maxModelRequestsPerTurn: number;
+  maxToolCallsPerTurn: number;
+}
+
 export function nightSettingsToml(
   file: string,
   typecheckCommands: readonly string[],
   extraReadRoots: readonly string[] = [],
+  limits?: LimitsSetting,
 ): string {
   const rules = nightRules(file, typecheckCommands, extraReadRoots);
   const list = (items: string[]) => `[${items.map(quote).join(", ")}]`;
@@ -72,11 +80,25 @@ export function nightSettingsToml(
     'access = "manual"',
     `allow = ${list(rules.allow)}`,
     `deny = ${list(rules.deny)}`,
+    ...(limits === undefined
+      ? []
+      : [
+          "",
+          "[limits]",
+          `session_cost_cap_usd = ${limits.sessionCostCapUsd}`,
+          `max_model_requests_per_turn = ${limits.maxModelRequestsPerTurn}`,
+          `max_tool_calls_per_turn = ${limits.maxToolCallsPerTurn}`,
+        ]),
     "",
   ].join("\n");
 }
 
-export function writeNightSettings(worktree: string, file: string, typecheckCommands: readonly string[]): string {
+export function writeNightSettings(
+  worktree: string,
+  file: string,
+  typecheckCommands: readonly string[],
+  limits?: LimitsSetting,
+): string {
   const path = join(worktree, SETTINGS_FILE);
   const roots: string[] = [];
   const add = (root: string) => {
@@ -93,6 +115,6 @@ export function writeNightSettings(worktree: string, file: string, typecheckComm
   } catch {
     // no node_modules in this worktree
   }
-  writeFileSync(path, nightSettingsToml(file, typecheckCommands, roots));
+  writeFileSync(path, nightSettingsToml(file, typecheckCommands, roots, limits));
   return path;
 }
