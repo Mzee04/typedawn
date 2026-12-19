@@ -21,6 +21,7 @@ export function buildTaskText(options: TaskTextOptions): string {
     "- No enums, namespaces, parameter properties, decorators or `import =`.",
     "- No `any` unless there is no honest type; then add a short comment saying why.",
     "- No `@ts-nocheck` and no `@ts-ignore`.",
+    "- Import types with `import type { X } from '...'` (or `import { type X }`), never in a value import: the Verifier strips the types and compares with the original JavaScript, and a type imported as a value counts as a runtime change.",
     `- Edit only ${options.file}. Touch no other file.`,
     "- Check your work with these commands, run from the worktree root, and no other typecheck command:",
     ...options.typecheckCommands.map((command) => `  - \`${command}\``),

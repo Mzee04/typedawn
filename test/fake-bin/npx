@@ -1,0 +1,12 @@
+#!/usr/bin/env node
+// A stand-in for `npx` in verifier tests. FAKE_NPX is a JSON object: { "<tool>": { "out": "...", "code": 0 } }.
+import { appendFileSync } from "node:fs";
+const scenario = JSON.parse(process.env.FAKE_NPX ?? "{}");
+const [tool, ...rest] = process.argv.slice(2);
+if (process.env.FAKE_NPX_LOG) {
+  appendFileSync(process.env.FAKE_NPX_LOG, `${JSON.stringify({ tool, rest, ci: process.env.CI })}\n`);
+}
+const step = scenario[tool] ?? { out: "", code: 0 };
+process.stdout.write(step.out);
+if (step.err) process.stderr.write(step.err);
+process.exit(step.code);
