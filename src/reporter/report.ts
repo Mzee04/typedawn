@@ -129,6 +129,7 @@ export function formatMorningReport(night: string, facts: Facts, groups: readonl
   const timeline = [
     ...t.killed.map((k) => ({ seq: k.seq, text: `${k.ts}: killed by ${k.signal} during ${k.phase}${k.file === null ? "" : ` on \`${k.file}\``}` })),
     ...t.resumed.map((r) => ({ seq: r.seq, text: `${r.ts}: resumed with ${plural(r.completed, "file")} done${r.redo === null ? "" : `, redoing \`${r.redo}\``}` })),
+    ...t.hostSlept.map((h) => ({ seq: h.seq, text: `${h.ts}: the Mac slept from ${h.from} to ${h.to} (${duration(h.gapMs)} past the wait step, during ${h.during.replace("_", " ")})` })),
     ...t.waits.map((w) => ({ seq: w.seq, text: `${w.ts}: ${w.kind} wait, ${duration(w.waitMs)} (${w.detail})` })),
   ].sort((a, b) => a.seq - b.seq);
   lines.push(...timeline.map((event) => `- ${event.text}.`));

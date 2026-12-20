@@ -51,15 +51,18 @@ async function setup(plan: string[]) {
   const log = join(dir, "log.txt");
   const env = { FAKE_PLAN: JSON.stringify(plan), FAKE_STATE: join(dir, "state"), FAKE_LOG: log };
   const sleeps: number[] = [];
+  // A fake wall clock: each step sleep advances it, plus any simulated host sleep queued in `jumps`.
+  const clock = { t: Date.parse("2026-12-19T00:00:00.000Z"), jumps: [] as number[] };
   const run = (extra: Record<string, unknown> = {}) =>
     runTirion({
       config: cfg, paths, ledger, file: wt.to, worktree: wt.worktree, attempt: 1,
       taskText: buildTaskText({ file: wt.to, typecheckCommands: TYPECHECK }), env, confineShell: "off", graceMs: 500,
-      sleep: async (ms) => void sleeps.push(ms), ...extra,
+      sleep: async (ms) => void (sleeps.push(ms), (clock.t += ms + (clock.jumps.shift() ?? 0))),
+      now: () => new Date(clock.t), ...extra,
     });
   const events = () => readLedger(paths.ledger).events;
   const calls = () => readFileSync(log, "utf8").split("\n").filter((l) => l.startsWith("["));
-  return { dir, repo, sha, cfg, wt, run, events, calls, sleeps, env };
+  return { dir, repo, sha, cfg, wt, run, events, calls, sleeps, clock, env };
 }
 
 describe("worktree", () => {
@@ -240,7 +243,8 @@ describe("runTirion", () => {
     expect(s).toBeDefined();
     const r = await s2.run({ sessionId: "sess_prev01" });
     expect(r.ok).toBe(true);
-    expect(s2.sleeps).toEqual([30_000, 60_000]);
+    expect(s2.sleeps).toEqual(Array(6).fill(15_000));
+    expect(s2.events().filter((e) => e.type === "provider_retry").map((e) => (e.type === "provider_retry" ? e.waitMs : 0))).toEqual([30_000, 60_000]);
     expect(s2.events().filter((e) => e.type === "provider_retry")).toHaveLength(2);
     const second = JSON.parse(s2.calls()[1] ?? "[]") as string[];
     expect(second.slice(second.indexOf("--resume"))).toEqual(["--resume", "sess_prev01"]);
@@ -301,18 +305,35 @@ describe("runTirion", () => {
     const s = await setup(["drop"]);
     const r = await s.run();
     expect(r).toMatchObject({ ok: false, reason: "provider-unavailable" });
-    expect(s.sleeps).toEqual([30_000, 60_000, 120_000, 240_000, 480_000]);
+    expect(s.sleeps.reduce((a, b) => a + b, 0)).toBe(930_000);
+    expect(Math.max(...s.sleeps)).toBe(15_000);
     expect(s.calls()).toHaveLength(6);
   });
 
   it("waits out a quota stop and resumes", async () => {
     const s = await setup(["quota", "success"]);
-    const r = await s.run({ now: () => new Date("2026-12-19T00:00:00.000Z"), sessionId: "sess_q1" });
+    const r = await s.run({ sessionId: "sess_q1" });
     expect(r.ok).toBe(true);
-    expect(s.sleeps).toEqual([5_400_000 + 120_000]);
+    expect(Math.max(...s.sleeps)).toBe(15_000);
+    expect(s.sleeps.reduce((a, b) => a + b, 0)).toBe(5_520_000);
     const wait = s.events().find((e) => e.type === "quota_wait");
     expect(wait).toMatchObject({ waitMs: 5_520_000, until: "2026-12-19T01:32:00.000Z" });
+    expect(s.events().find((e) => e.type === "quota_wait_end")).toMatchObject({ plannedMs: 5_520_000, waitMs: 5_520_000 });
+    expect(s.events().some((e) => e.type === "host_slept")).toBe(false);
     expect(s.calls()[1]).toContain("--resume");
+  });
+
+  it("a Mac that sleeps through a quota wait ends it late, measured, with a host_slept event", async () => {
+    const s = await setup(["quota", "success"]);
+    // The Mac sleeps 10 minutes inside the 5th step; the wait then ends as soon as the wall clock passes the deadline.
+    s.clock.jumps.push(0, 0, 0, 0, 600_000);
+    const r = await s.run({ sessionId: "sess_q1" });
+    expect(r.ok).toBe(true);
+    const slept = s.events().filter((e) => e.type === "host_slept");
+    expect(slept).toHaveLength(1);
+    expect(slept[0]).toMatchObject({ gapMs: 600_000, during: "quota_wait" });
+    expect(s.events().find((e) => e.type === "quota_wait_end")).toMatchObject({ plannedMs: 5_520_000, waitMs: 5_520_000 });
+    expect(s.sleeps.length).toBeLessThan(5_520_000 / 15_000);
   });
 
   it("parks on exit 143, on a crash, and on a hung run", async () => {

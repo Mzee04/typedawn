@@ -52,7 +52,11 @@ interface Payloads {
     capUsd: number;
   };
   provider_retry: { attempt: number; retry: number; exitCode: number; waitMs: number };
+  /** `waitMs` is the plan; `quota_wait_end` carries the wall-clock time the wait really took. */
   quota_wait: { attempt: number; until: string; waitMs: number };
+  quota_wait_end: { attempt: number; plannedMs: number; waitMs: number };
+  /** A wait step took far longer than asked: the machine slept between `from` and `to`. `during` names the wait. */
+  host_slept: { from: string; to: string; gapMs: number; during: "quota_wait" | "provider_retry" | "provider_wait" };
   /**
    * The shift paused after three `provider-unavailable` parks in a row. `start` opens the wait; each `probe` is one
    * resume of the last parked file's session after sleeping `waitMs` (`ok` is its result); `recovered` closes it.
@@ -95,6 +99,8 @@ const LEDGER_TYPES: readonly string[] = [
   "spend",
   "provider_retry",
   "quota_wait",
+  "quota_wait_end",
+  "host_slept",
   "provider_wait",
   "shift_started",
   "shift_finished",
@@ -213,4 +219,31 @@ export class Ledger {
       writeTextAtomic(this.path, clean);
     }
   }
+}
+
+export interface QuotaWaitSpan {
+  seq: number;
+  ts: string;
+  until: string;
+  plannedMs: number;
+  /** The wall-clock wait from `quota_wait_end`; the plan when the wait has no end (the shift died inside it). */
+  waitMs: number;
+  measured: boolean;
+}
+
+/** Each `quota_wait` paired with the `quota_wait_end` that closed it. */
+export function quotaWaitSpans(events: readonly LedgerEvent[]): QuotaWaitSpan[] {
+  const spans: QuotaWaitSpan[] = [];
+  let open: QuotaWaitSpan | null = null;
+  for (const event of events) {
+    if (event.type === "quota_wait") {
+      open = { seq: event.seq, ts: event.ts, until: event.until, plannedMs: event.waitMs, waitMs: event.waitMs, measured: false };
+      spans.push(open);
+    } else if (event.type === "quota_wait_end" && open !== null) {
+      open.waitMs = event.waitMs;
+      open.measured = true;
+      open = null;
+    }
+  }
+  return spans;
 }

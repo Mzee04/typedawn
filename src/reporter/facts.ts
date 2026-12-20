@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { typedPath } from "../converter/worktree.ts";
-import { readLedger, type CheckName, type LedgerEvent, type ParkReason, type ShiftStatus } from "../ledger.ts";
+import { quotaWaitSpans, readLedger, type CheckName, type LedgerEvent, type ParkReason, type ShiftStatus } from "../ledger.ts";
 import type { RunPaths } from "../paths.ts";
 import { loadPlan, type Plan, type PlanFile } from "../plan.ts";
 import { totalSpend, uniqueSpends, type NightSpend } from "../spend.ts";
@@ -117,6 +117,8 @@ export interface Facts {
     /** Files that had to be done again after a kill (named by `killed` or by `resumed.redo`). */
     redone: string[];
     waits: { seq: number; ts: string; kind: "quota" | "provider" | "provider-retry"; waitMs: number; detail: string }[];
+    /** Gaps where the machine slept in the middle of a wait. */
+    hostSlept: { seq: number; ts: string; from: string; to: string; gapMs: number; during: string }[];
   };
   spend: {
     total: NightSpend;
@@ -195,7 +197,8 @@ function buildFile(file: PlanFile, events: readonly LedgerEvent[], audit: FileAu
     if (start !== undefined) {
       const waited = mine
         .filter((event) => event.seq > start.seq && event.seq < terminal.seq)
-        .reduce((sum, event) => sum + (event.type === "quota_wait" || event.type === "provider_retry" ? event.waitMs : 0), 0);
+        .reduce((sum, event) => sum + (event.type === "provider_retry" ? event.waitMs : 0), 0) +
+        quotaWaitSpans(mine).filter((span) => span.seq > start.seq && span.seq < terminal.seq).reduce((sum, span) => sum + span.waitMs, 0);
       workMs = Math.max(0, ms(start.ts, terminal.ts) - waited);
     }
   }
@@ -276,7 +279,8 @@ export function buildFacts(input: FactsInput): Facts {
 
   const first = events[0];
   const last = events[events.length - 1];
-  const quota = events.filter((event): event is Of<"quota_wait"> => event.type === "quota_wait");
+  const quota = quotaWaitSpans(events);
+  const hostSlept = events.filter((event): event is Of<"host_slept"> => event.type === "host_slept");
   const providerWaits = events.filter((event): event is Of<"provider_wait"> => event.type === "provider_wait");
   const providerRetries = events.filter((event): event is Of<"provider_retry"> => event.type === "provider_retry");
   const killed = events.filter((event): event is Of<"killed"> => event.type === "killed");
@@ -363,7 +367,13 @@ export function buildFacts(input: FactsInput): Facts {
       resumed: resumed.map((event) => ({ seq: event.seq, ts: event.ts, completed: event.completed.length, redo: event.redo })),
       redone,
       waits: [
-        ...quota.map((event) => ({ seq: event.seq, ts: event.ts, kind: "quota" as const, waitMs: event.waitMs, detail: `until ${event.until}` })),
+        ...quota.map((span) => ({
+          seq: span.seq,
+          ts: span.ts,
+          kind: "quota" as const,
+          waitMs: span.waitMs,
+          detail: `until ${span.until}${span.measured ? `, planned ${Math.round(span.plannedMs / 1000)}s` : ", no end recorded"}`,
+        })),
         ...providerWaits.map((event) => ({
           seq: event.seq,
           ts: event.ts,
@@ -379,6 +389,7 @@ export function buildFacts(input: FactsInput): Facts {
           detail: `retry ${event.retry}, exit ${event.exitCode}`,
         })),
       ].sort((a, b) => a.seq - b.seq),
+      hostSlept: hostSlept.map((event) => ({ seq: event.seq, ts: event.ts, from: event.from, to: event.to, gapMs: event.gapMs, during: event.during })),
     },
     spend: {
       total: totalSpend(spends),

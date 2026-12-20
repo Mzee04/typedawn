@@ -8,6 +8,7 @@ import { endOfNight, readLedger } from "../ledger.ts";
 import { workPaths, type RunPaths } from "../paths.ts";
 import type { Plan, PlanFile } from "../plan.ts";
 import { fileAtCap, mayStartFile } from "../spend.ts";
+import { realStepSleep, waitWallClock } from "../wall-clock.ts";
 import { readAudit, writeAudit, type FileAudit } from "../verifier/verdict.ts";
 import type { FileContext } from "./file-step.ts";
 
@@ -37,6 +38,7 @@ export interface NightGuardOptions {
   probe?: ProbeFn;
   /** Re-runs one file parked `provider-unavailable`, resuming its session; the real one is `createFileWorkers().retryParked`. */
   retryParked?: (context: FileContext, sessionId: string) => Promise<Verdict>;
+  /** One wait step (default 15 s of setTimeout); the probe interval is waited against the wall clock. */
   sleep?: (ms: number) => Promise<void>;
   now?: () => Date;
 }
@@ -47,8 +49,6 @@ export interface NightGuard {
   /** Before the report: one more try for each file parked `provider-unavailable`, if the spend cap allows. */
   retryProviderParked(): Promise<{ tried: string[]; accepted: string[] }>;
 }
-
-const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** How many `provider-unavailable` parks end the ledger so far, with nothing (accept, other park, recovery) in between. */
 export function providerStreak(events: readonly LedgerEvent[]): number {
@@ -84,7 +84,7 @@ export function failedProbeMs(events: readonly LedgerEvent[]): number {
 
 export function createNightGuard(options: NightGuardOptions): NightGuard {
   const { config, paths, plan, ledger } = options;
-  const sleep = options.sleep ?? realSleep;
+  const sleep = options.sleep ?? realStepSleep;
   const now = options.now ?? (() => new Date());
   const events = () => readLedger(paths.ledger).events;
   const finished = () => endOfNight(events());
@@ -147,7 +147,10 @@ export function createNightGuard(options: NightGuardOptions): NightGuard {
         ledger.append({ type: "shift_finished", status: "provider-down" });
         return false;
       }
-      await sleep(PROBE_INTERVAL_MS);
+      const waited = await waitWallClock(PROBE_INTERVAL_MS, { sleep, now });
+      for (const gap of waited.hostSleeps) {
+        ledger.append({ type: "host_slept", from: gap.from, to: gap.to, gapMs: gap.overMs, during: "provider_wait" });
+      }
       // A parked file with no session to resume cannot be probed: the sleep is all the wait there is.
       const result: ProbeResult =
         target === null ? { ok: true, detail: "no session to probe; waited one interval", costUsd: 0 } : await probe(target);
@@ -156,7 +159,7 @@ export function createNightGuard(options: NightGuardOptions): NightGuard {
         phase: "probe",
         sessionId: target?.sessionId ?? null,
         ok: result.ok,
-        waitMs: PROBE_INTERVAL_MS,
+        waitMs: waited.elapsedMs,
         detail: result.detail,
       });
       if (result.ok) {

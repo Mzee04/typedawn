@@ -8,7 +8,8 @@ import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
 import type { ShiftConfig } from "../config.ts";
 import type { Ledger, ParkReason } from "../ledger.ts";
-import { readLedger } from "../ledger.ts";
+import { quotaWaitSpans, readLedger } from "../ledger.ts";
+import { realStepSleep, waitWallClock } from "../wall-clock.ts";
 import { exec } from "../exec.ts";
 import type { RunPaths } from "../paths.ts";
 import { INSTRUCTION } from "./prompt.ts";
@@ -59,6 +60,7 @@ export interface TirionRunOptions {
   taskText: string;
   /** Resume this Tirion session (a retry). */
   sessionId?: string | null;
+  /** One wait step (default 15 s of setTimeout); waits run in steps against the wall clock. */
   sleep?: (ms: number) => Promise<void>;
   now?: () => Date;
   confineShell?: "off" | "auto" | "required";
@@ -261,10 +263,7 @@ function attemptSpend(paths: RunPaths, sessionId: string, parsed: Parsed | null)
 }
 
 function quotaWaited(paths: RunPaths): number {
-  return readLedger(paths.ledger).events.reduce(
-    (sum, event) => (event.type === "quota_wait" ? sum + event.waitMs : sum),
-    0,
-  );
+  return quotaWaitSpans(readLedger(paths.ledger).events).reduce((sum, span) => sum + span.waitMs, 0);
 }
 
 /** True when the typed file differs from the rename commit (HEAD): Tirion did change it. */
@@ -319,16 +318,22 @@ export async function checkSignedIn(config: ShiftConfig, cwd: string, run: typeo
   return { ok: true, detail: "signed in" };
 }
 
-const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
 /**
  * Runs Tirion for one attempt under an Omega supervisor and handles provider drops and quota stops
  * by resuming the same session. Everything else ends as a park reason.
  */
 export async function runTirion(options: TirionRunOptions): Promise<TirionResult> {
   const { config, paths, ledger, file, attempt } = options;
-  const sleep = options.sleep ?? realSleep;
+  const sleep = options.sleep ?? realStepSleep;
   const now = options.now ?? (() => new Date());
+  /** Waits `plannedMs` of wall-clock time; a gap that shows the host slept is ledgered. */
+  const wallWait = async (plannedMs: number, during: "quota_wait" | "provider_retry") => {
+    const wait = await waitWallClock(plannedMs, { sleep, now });
+    for (const gap of wait.hostSleeps) {
+      ledger.append({ type: "host_slept", file, from: gap.from, to: gap.to, gapMs: gap.overMs, during });
+    }
+    return wait;
+  };
   const timeoutSecs = Math.ceil(config.fileTimeoutMs / 1000);
   const home = process.env["HOME"] ?? homedir();
   const sandbox = new LocalSandbox({
@@ -474,9 +479,10 @@ export async function runTirion(options: TirionRunOptions): Promise<TirionResult
         if (providerRetries > MAX_PROVIDER_RETRIES) {
           return park("provider-unavailable", `provider dropped ${providerRetries} times`);
         }
-        const waitMs = PROVIDER_BASE_WAIT_MS * 2 ** (providerRetries - 1);
-        ledger.append({ type: "provider_retry", file, attempt, retry: providerRetries, exitCode, waitMs });
-        await sleep(waitMs);
+        const plannedMs = PROVIDER_BASE_WAIT_MS * 2 ** (providerRetries - 1);
+        const wait = await wallWait(plannedMs, "provider_retry");
+        // Written after the wait: `waitMs` is the measured wall-clock time, not the plan.
+        ledger.append({ type: "provider_retry", file, attempt, retry: providerRetries, exitCode, waitMs: wait.elapsedMs });
         continue;
       }
       if (/quota exhausted/i.test(stderr)) {
@@ -490,7 +496,8 @@ export async function runTirion(options: TirionRunOptions): Promise<TirionResult
         }
         const until = new Date(now().getTime() + waitMs).toISOString();
         ledger.append({ type: "quota_wait", file, attempt, until, waitMs });
-        await sleep(waitMs);
+        const wait = await wallWait(waitMs, "quota_wait");
+        ledger.append({ type: "quota_wait_end", file, attempt, plannedMs: waitMs, waitMs: wait.elapsedMs });
         continue;
       }
       return park("tirion-failed", `exit ${exitCode}: ${errorDetail(stderr)}`);

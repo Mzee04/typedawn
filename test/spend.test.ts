@@ -119,6 +119,16 @@ describe("before each file", () => {
   });
 });
 
+/** A fake wall clock: `sleep` advances it by the ask plus a queued simulated host sleep. */
+function fakeClock(jumps: number[] = []) {
+  const clock = { t: Date.parse("2026-12-20T00:00:00.000Z"), sleeps: [] as number[] };
+  return {
+    clock,
+    sleep: async (ms: number) => void (clock.sleeps.push(ms), (clock.t += ms + (jumps.shift() ?? 0))),
+    now: () => new Date(clock.t),
+  };
+}
+
 function parkProvider(s: ReturnType<typeof setup>, slugs: string[]) {
   for (const slug of slugs) {
     s.ledger.append({ type: "parked", file: `${slug}.ts`, reason: "provider-unavailable", detail: "dropped" });
@@ -136,11 +146,13 @@ describe("provider outage", () => {
     parkProvider(s, ["f1", "f2", "f3"]);
     expect(providerStreak(s.events())).toBe(3);
     const sleeps: number[] = [];
+    const fc = fakeClock();
     const probed: string[] = [];
     let n = 0;
     const guard = createNightGuard({
       config: { ...config, nightlySpendCapUsd: 100 }, paths: s.paths, plan: s.plan, ledger: s.ledger,
-      sleep: async (ms) => void sleeps.push(ms),
+      sleep: async (ms) => void (sleeps.push(ms), (fc.clock.t += ms)),
+      now: fc.now,
       probe: async (t) => {
         probed.push(t.sessionId);
         n += 1;
@@ -148,7 +160,8 @@ describe("provider outage", () => {
       },
     });
     expect(await guard.before(s.plan.files[3]!)).toBe("go");
-    expect(sleeps).toEqual([PROBE_INTERVAL_MS, PROBE_INTERVAL_MS]);
+    expect(sleeps.every((ms) => ms === 15_000)).toBe(true);
+    expect(sleeps.reduce((a, b) => a + b, 0)).toBe(2 * PROBE_INTERVAL_MS);
     expect(probed).toEqual(["sess_f3", "sess_f3"]);
     const waits = s.events().filter((e) => e.type === "provider_wait").map((e) => (e.type === "provider_wait" ? e.phase : ""));
     expect(waits).toEqual(["start", "probe", "probe", "recovered"]);
@@ -156,12 +169,27 @@ describe("provider outage", () => {
     expect(waitIsOpen(s.events())).toBe(false);
   });
 
+  it("a probe wait that the Mac sleeps through is measured and ledgered as host_slept", async () => {
+    const s = setup();
+    parkProvider(s, ["f1", "f2", "f3"]);
+    const fc = fakeClock([0, 0, 3_600_000]);
+    const guard = createNightGuard({
+      config: { ...config, nightlySpendCapUsd: 100 }, paths: s.paths, plan: s.plan, ledger: s.ledger, ...fc,
+      probe: async () => ({ ok: true, detail: "answered", costUsd: 0 }),
+    });
+    expect(await guard.before(s.plan.files[3]!)).toBe("go");
+    const probe = s.events().find((e) => e.type === "provider_wait" && e.phase === "probe");
+    expect(probe).toMatchObject({ waitMs: 3_645_000 });
+    expect(fc.clock.sleeps.length).toBeLessThan(PROBE_INTERVAL_MS / 15_000);
+    expect(s.events().filter((e) => e.type === "host_slept")).toMatchObject([{ gapMs: 3_600_000, during: "provider_wait" }]);
+  });
+
   it("gives up with provider-down after 3 hours of failed probes", async () => {
     const s = setup();
     parkProvider(s, ["f1", "f2", "f3"]);
     let probes = 0;
     const guard = createNightGuard({
-      config, paths: s.paths, plan: s.plan, ledger: s.ledger, sleep: async () => undefined,
+      config, paths: s.paths, plan: s.plan, ledger: s.ledger, ...fakeClock(),
       probe: async () => ((probes += 1), { ok: false, detail: "down", costUsd: 0 }),
     });
     expect(await guard.before(s.plan.files[3]!)).toBe("stop");
@@ -175,7 +203,7 @@ describe("provider outage", () => {
     const s = setup();
     parkProvider(s, ["f1", "f2", "f3"]);
     const crash = createNightGuard({
-      config, paths: s.paths, plan: s.plan, ledger: s.ledger, sleep: async () => undefined,
+      config, paths: s.paths, plan: s.plan, ledger: s.ledger, ...fakeClock(),
       probe: async () => {
         throw new Error("killed");
       },
@@ -185,7 +213,7 @@ describe("provider outage", () => {
     // A new process: new ledger object over the same file.
     const again = new Ledger(s.paths.ledger, NIGHT);
     const guard = createNightGuard({
-      config: { ...config, nightlySpendCapUsd: 100 }, paths: s.paths, plan: s.plan, ledger: again, sleep: async () => undefined,
+      config: { ...config, nightlySpendCapUsd: 100 }, paths: s.paths, plan: s.plan, ledger: again, ...fakeClock(),
       probe: async () => ({ ok: true, detail: "answered", costUsd: 0 }),
     });
     expect(await guard.before(s.plan.files[3]!)).toBe("go");
