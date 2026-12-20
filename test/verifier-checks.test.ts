@@ -314,6 +314,49 @@ describe("type-one failure handling", () => {
     expect(report).toMatchObject({ verdict: "parked", parkReason: "tirion-timeout" });
     expect(formatReport(report)).toContain("(tirion-timeout)");
   });
+  async function refusals(plan: ("refused" | "ok")[]) {
+    const dir = makeTempDir("loop-");
+    const sha = await repo(dir);
+    const config = { targetPath: join(dir, "target"), fork: "f", upstream: "u", baseBranch: "main", targetNodeBin: "", tirionBin: "x", workRoot: join(dir, "work"), runsDir: "runs", supervisorId: "s", staleAfterMs: 1, retryCap: 2, fileTimeoutMs: 1000, nightlySpendCapUsd: 1, perFileCapUsd: 2.5, maxFiles: null, include: [], exclude: [], typecheckCommands: TYPECHECK, startAt: "22:30" } satisfies ShiftConfig;
+    const seen: { attempt: number; rejection: string | undefined; sessionId: string | null }[] = [];
+    const report = await typeOne({
+      config, root: dir, night: "dev-2026-12-19-v", file: "client/a.js", headSha: sha,
+      workers: {
+        checks: { ...DEFAULT_CHECKS, tsc: async () => ({ status: "pass", detail: {} }), lint: async () => ({ status: "pass", detail: {} }), tests: async () => ({ status: "pass", detail: {} }) },
+        convert: (prepared, context) => async (input) => {
+          seen.push({ attempt: input.attempt, rejection: input.rejection, sessionId: input.sessionId });
+          if ((plan[Math.min(input.attempt, plan.length) - 1] ?? "ok") === "refused") {
+            context.ledger.append({ type: "permission_refused", file: prepared.to, attempt: input.attempt, tool: "shell", target: "grep node_modules" });
+            return { ok: false, reason: "permission-refused", detail: "permission: shell, grep node_modules", sessionId: "sess_1", subagentSessionId: "sub", status: "failed" };
+          }
+          writeFileSync(join(prepared.worktree, prepared.to), GOOD);
+          return { ok: true, sessionId: "sess_1", subagentSessionId: "sub", costUsd: 0.1, coveredUsd: 0, finalText: "", status: "completed" };
+        },
+      },
+    });
+    return { report, seen, ledger: readLedger(join(dir, "test", ".tmp", "dev-runs", "dev-2026-12-19-v", "ledger.jsonl")).events };
+  }
+
+  it("resumes the session after a refused shell command and accepts on the retry", async () => {
+    const { report, seen, ledger } = await refusals(["refused", "ok"]);
+    expect(report).toMatchObject({ verdict: "accepted", attempts: 2 });
+    expect(seen[1]).toMatchObject({ attempt: 2, sessionId: "sess_1" });
+    expect(seen[1]?.rejection).toContain("was refused");
+    expect(seen[1]?.rejection).toContain("no shell reads or searches");
+    expect(seen[1]?.rejection).toContain("your own read tool");
+    expect(seen[1]?.rejection).toContain("only shell commands allowed are the check commands");
+    expect(ledger.filter((e) => e.type === "permission_refused")).toHaveLength(1);
+    expect(ledger.filter((e) => e.type === "retry")).toHaveLength(1);
+  });
+
+  it("parks permission-refused when the refusals use up the retry cap", async () => {
+    const { report, seen, ledger } = await refusals(["refused"]);
+    expect(report).toMatchObject({ verdict: "parked", parkReason: "permission-refused", attempts: 3 });
+    expect(seen).toHaveLength(3);
+    expect(ledger.filter((e) => e.type === "retry")).toHaveLength(2);
+    expect(ledger[ledger.length - 1]).toMatchObject({ type: "parked", reason: "permission-refused" });
+  });
+
   it("types-only is first in the default order", () => {
     expect(DEFAULT_CHECKS["types-only"]).toBe(checkTypesOnly);
   });

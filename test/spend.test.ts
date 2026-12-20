@@ -220,6 +220,23 @@ describe("provider outage", () => {
     expect(s.events().filter((e) => e.type === "provider_wait" && e.phase === "start")).toHaveLength(1);
   });
 
+  it("gives a permission-refused file one fresh try (no session) before the report", async () => {
+    const s = setup();
+    s.ledger.append({ type: "parked", file: "f1.ts", reason: "permission-refused", detail: "permission: shell, grep" });
+    const retried: (string | null)[] = [];
+    const guard = createNightGuard({
+      config: { ...config, nightlySpendCapUsd: 100 }, paths: s.paths, plan: s.plan, ledger: s.ledger,
+      retryParked: async (_context, sessionId) => {
+        retried.push(sessionId);
+        s.ledger.append({ type: "parked", file: "f1.ts", reason: "permission-refused", detail: "again" });
+        return { ok: false, summary: "", evidenceSeqs: [] };
+      },
+    });
+    expect((await guard.retryProviderParked()).tried).toEqual(["f1"]);
+    expect(retried).toEqual([null]);
+    expect((await guard.retryProviderParked()).tried).toEqual([]);
+  });
+
   it("before the report, retries each provider-parked file once, if the cap allows", async () => {
     const s = setup();
     parkProvider(s, ["f1", "f2"]);

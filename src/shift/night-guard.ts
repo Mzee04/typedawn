@@ -37,7 +37,7 @@ export interface NightGuardOptions {
   /** Default: `probeTirion`, resuming the parked file's own Tirion session. */
   probe?: ProbeFn;
   /** Re-runs one file parked `provider-unavailable`, resuming its session; the real one is `createFileWorkers().retryParked`. */
-  retryParked?: (context: FileContext, sessionId: string) => Promise<Verdict>;
+  retryParked?: (context: FileContext, sessionId: string | null) => Promise<Verdict>;
   /** One wait step (default 15 s of setTimeout); the probe interval is waited against the wall clock. */
   sleep?: (ms: number) => Promise<void>;
   now?: () => Date;
@@ -209,14 +209,16 @@ export function createNightGuard(options: NightGuardOptions): NightGuard {
       const parks = seen.filter((event) => event.type === "parked" && event.file === to);
       const last = parks[parks.length - 1];
       const accepted_ = seen.some((event) => event.type === "accepted" && event.file === to);
-      const providerParks = parks.filter((event) => event.type === "parked" && event.reason === "provider-unavailable");
+      const reason = last?.type === "parked" ? last.reason : null;
+      const sameParks = parks.filter((event) => event.type === "parked" && event.reason === reason);
       // Once only: a file already retried (two such parks) is left parked.
-      if (accepted_ || last === undefined || last.type !== "parked" || last.reason !== "provider-unavailable" || providerParks.length !== 1) {
+      if (accepted_ || (reason !== "provider-unavailable" && reason !== "permission-refused") || sameParks.length !== 1) {
         continue;
       }
-      const sessionId = lastSession(file.slug);
+      // A provider-parked file resumes its session; a permission-refused one gets a fresh session.
+      const sessionId = reason === "provider-unavailable" ? lastSession(file.slug) : null;
       const end = seen.find((event) => event.type === "shift_finished");
-      if (sessionId === null || (end?.type === "shift_finished" && end.status === "provider-down")) {
+      if ((reason === "provider-unavailable" && sessionId === null) || (end?.type === "shift_finished" && end.status === "provider-down")) {
         continue;
       }
       if (!mayStartFile(seen, config).start || fileAtCap(seen, config, to)) {

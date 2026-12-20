@@ -12,6 +12,24 @@ export interface TaskTextOptions {
   typecheckCommands: readonly string[];
   /** The exact rejection from the Verifier, on a retry. */
   rejection?: string;
+  /** The real path of the target's `node_modules` (the worktree's one is a symlink to it). */
+  nodeModulesPath?: string;
+}
+
+/** No shell reads or searches at night: the read tool does them, in the worktree and in the target's `node_modules`. */
+export function noShellReadsRule(nodeModulesPath?: string): string {
+  const where = nodeModulesPath === undefined ? "the target's `node_modules`" : `the target's \`node_modules\` (real path \`${nodeModulesPath}\`)`;
+  return `- Do not run shell commands to read or search files (grep, cat, ls, head, find and the like), inside the worktree or outside it: the night refuses them and the refusal ends your attempt. Read files, including ${where}, with your own read tool.`;
+}
+
+/** The message that resumes a Tirion session after a refused shell command. */
+export function permissionRefusedMessage(target: string, nodeModulesPath?: string): string {
+  return [
+    `A command you ran was refused by the night rules and ended your attempt: ${target}`,
+    "This night allows no shell reads or searches, inside the worktree or outside it.",
+    `Read files, including ${nodeModulesPath === undefined ? "the target's `node_modules`" : `the target's \`node_modules\` (real path \`${nodeModulesPath}\`)`}, with your own read tool.`,
+    "The only shell commands allowed are the check commands named in the task. Carry on with the task without running any other command.",
+  ].join("\n");
 }
 
 export function buildTaskText(options: TaskTextOptions): string {
@@ -31,6 +49,7 @@ export function buildTaskText(options: TaskTextOptions): string {
     `- Format with Prettier, then run ESLint on your file before you finish: \`npx prettier --write ${options.file}\` then \`npx eslint ${options.file}\`, for this one file only. Run them as separate commands, exactly as written.`,
     `- Edit only ${options.file}. Touch no other file.`,
     "- Read and search files with your read and search tools. The shell is only for the commands listed here; other shell commands are refused, and some end your attempt.",
+    noShellReadsRule(options.nodeModulesPath),
     "- Check your work with these commands, run from the worktree root, and no other typecheck command:",
     ...options.typecheckCommands.map((command) => `  - \`${command}\``),
     "- Run the typecheck commands exactly as written above. You may add `2>&1 | tail -20` or `2>&1 | head -50` after one, nothing else.",

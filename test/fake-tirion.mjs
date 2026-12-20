@@ -43,7 +43,11 @@ if (step === "success") {
 } else if (step === "budget-cap") {
   process.stdout.write(result("incomplete", "budget_cap", "cost_cap"));
   process.exit(1);
-} else if (step === "permission-fail") {
+} else if (step === "fail-usage") {
+  process.stdout.write(result("failed", "failure", "error"));
+  process.exit(1);
+} else if (step === "permission-fail" || step === "refused") {
+  if (step === "refused") process.stderr.write("error: non-interactive prompt requested permission: Bash(grep -m1 \"version\" node_modules/history/package.json) reads outside this workspace\n");
   process.stdout.write(result("failed", "permission_fail", "permission_denied"));
   process.exit(1);
 } else if (step === "drop") {

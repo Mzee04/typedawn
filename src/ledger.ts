@@ -10,7 +10,8 @@ export type ParkReason =
   | "tirion-failed"
   | "provider-unavailable"
   | "spend-cap"
-  | "needs-human";
+  | "needs-human"
+  | "permission-refused";
 export type ShiftStatus = "done" | "capped" | "failed" | "provider-down" | "signed-out";
 
 interface Payloads {
@@ -28,6 +29,8 @@ interface Payloads {
   sonar_finding: { rule: string; line: number; severity: string; message: string };
   rejected: { attempt: number; check: CheckName; errors: string[] };
   retry: { attempt: number; resumeSession: string | null };
+  /** Tirion's attempt ended on a refused tool call (fail-on-ask); `target` is cut to 300 characters and never holds `.env` content. */
+  permission_refused: { attempt: number; tool: string; target: string };
   proof: { check: CheckName; ok: boolean; detail: Record<string, string> };
   accepted: { commit: string; proofs: string[]; diffStat: string; renameOnly?: true };
   parked: { reason: ParkReason; detail: string };
@@ -86,6 +89,7 @@ const LEDGER_TYPES: readonly string[] = [
   "sonar_finding",
   "rejected",
   "retry",
+  "permission_refused",
   "proof",
   "accepted",
   "parked",

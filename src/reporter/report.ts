@@ -1,4 +1,5 @@
 import { writeJsonAtomic, writeTextAtomic } from "../atomic.ts";
+import { isAbsolute, relative } from "node:path";
 import type { ShiftStatus } from "../ledger.ts";
 import type { RunPaths } from "../paths.ts";
 import { loadPlan } from "../plan.ts";
@@ -26,6 +27,8 @@ export function nextStep(file: FileFacts): string {
       return "the spend cap stopped work on this file; raise the cap or rerun tomorrow night.";
     case "needs-human":
       return "the checks cannot decide this one; a person has to review it.";
+    case "permission-refused":
+      return "rerun the night; if it keeps happening, add a named deny for that command in the night rules (`READ_SHELL_DENIES` in `src/converter/night-rules.ts`).";
     default:
       return "read the last error, then fix the file by hand or rerun the night.";
   }
@@ -47,9 +50,67 @@ function plainReason(reason: string | null): string {
       return "the spend cap was reached";
     case "needs-human":
       return "needs a person";
+    case "permission-refused":
+      return "Tirion kept trying a shell command the night rules do not allow";
     default:
       return reason ?? "unknown";
   }
+}
+
+/** The one line of a long error that names the problem, whole (cut at a word with an ellipsis only when very long). */
+export function errorLine(detail: string, max = 300): string {
+  const lines = detail.split("\n").map((line) => line.trim()).filter((line) => line !== "");
+  const line = lines.find((candidate) => /^(error|permission)\b/i.test(candidate)) ?? lines[0] ?? "none recorded";
+  if (line.length <= max) {
+    return line;
+  }
+  const cut = line.slice(0, max);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max / 2))}...`;
+}
+
+/** Why a file was parked, in plain words. */
+function whyText(file: FileFacts, line: string): string {
+  if (file.parkReason === "permission-refused") {
+    const command = line.replace(/^permission:\s*/i, "");
+    return `Tirion kept trying a shell command the night rules don't allow (\`${command}\`) (\`permission-refused\`).`;
+  }
+  return `${plainReason(file.parkReason)} (\`${file.parkReason ?? "unknown"}\`).`;
+}
+
+/** `17:04 WAT (16:04 UTC)`: local time with the zone name, then UTC; the date is added when it differs from `baseIso`'s day. */
+export function localTime(iso: string | null, timeZone?: string, baseIso?: string | null): string {
+  const date = iso === null ? new Date(Number.NaN) : new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return iso ?? "an unknown time";
+  }
+  const zone = timeZone === undefined ? {} : { timeZone };
+  const clock = new Intl.DateTimeFormat("en-GB", { ...zone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(date);
+  const name = new Intl.DateTimeFormat("en-US", { ...zone, timeZoneName: "short" }).formatToParts(date).find((part) => part.type === "timeZoneName")?.value ?? "";
+  const day = (value: Date) => new Intl.DateTimeFormat("en-CA", { ...zone }).format(value);
+  const base = baseIso === undefined || baseIso === null ? null : new Date(baseIso);
+  const dated = base !== null && !Number.isNaN(base.getTime()) && day(base) !== day(date) ? `${day(date)} ` : "";
+  return `${dated}${clock} ${name} (${iso?.slice(11, 16)} UTC)`;
+}
+
+/** Where the run's files are, relative to the repo root (a path outside it stays absolute). */
+export interface ReportLocations {
+  ledger: string;
+  filesDir: string;
+}
+
+export function reportLocations(paths: RunPaths, rootDir: string = process.cwd()): ReportLocations {
+  const show = (path: string) => {
+    const rel = relative(rootDir, path);
+    return rel === "" || rel.startsWith("..") || isAbsolute(rel) ? path : rel;
+  };
+  return { ledger: show(paths.ledger), filesDir: show(paths.filesDir) };
+}
+
+export interface ReportOptions {
+  /** Real run paths for "How to check it"; without them the real-night `runs/<night>` layout is assumed. */
+  locations?: ReportLocations;
+  /** An IANA zone for local times (tests); default is the machine's. */
+  timeZone?: string;
 }
 
 function statusLine(facts: Facts): string {
@@ -65,8 +126,10 @@ function acceptedLines(files: readonly FileFacts[]): string[] {
     .map((f) => `- \`${f.to}\`${f.renameOnly ? " (rename only)" : ""}: ${proofSummary([f])}`);
 }
 
-export function formatMorningReport(night: string, facts: Facts, groups: readonly PrGroup[] = []): string {
+export function formatMorningReport(night: string, facts: Facts, groups: readonly PrGroup[] = [], reportOptions: ReportOptions = {}): string {
   const c = facts.counts;
+  const locations = reportOptions.locations ?? { ledger: `runs/${night}/ledger.jsonl`, filesDir: `runs/${night}/files` };
+  const at = (iso: string | null) => localTime(iso, reportOptions.timeZone, facts.time.firstTs);
   const s = facts.spend;
   const t = facts.time;
   const lines: string[] = [`# TypeDawn morning report ${night}`, "", `Shift status: ${facts.shift.status}`, ""];
@@ -74,7 +137,7 @@ export function formatMorningReport(night: string, facts: Facts, groups: readonl
     lines.push(
       "## The provider sign-in expired",
       "",
-      `The Claude sign-in that Tirion uses expired at ${t.lastTs ?? "an unknown time"}. The shift stopped there instead of parking the rest of the night's files; the file in flight was put back as not done.`,
+      `The Claude sign-in that Tirion uses expired at ${at(t.lastTs)}. The shift stopped there instead of parking the rest of the night's files; the file in flight was put back as not done.`,
       "",
       "How to fix it: run `claude auth login`, then run the same night again (`node src/cli.ts shift --night " + night + "`). Waiting does not help.",
       "",
@@ -110,13 +173,13 @@ export function formatMorningReport(night: string, facts: Facts, groups: readonl
   }
   for (const file of parked) {
     const last = file.rejects[file.rejects.length - 1];
-    const error = file.parkDetail ?? (last === undefined ? "none recorded" : last.errors.join(" "));
+    const error = errorLine(file.parkDetail ?? (last === undefined ? "none recorded" : last.errors.join("\n")));
     lines.push(
       `### \`${file.path}\``,
       "",
-      `- Why: ${plainReason(file.parkReason)} (\`${file.parkReason ?? "unknown"}\`).`,
+      `- Why: ${whyText(file, error)}`,
       `- Attempts: ${file.attempts}, rejects: ${file.rejects.length}.`,
-      `- Last error: \`${error.split("\n").join(" ").slice(0, 600)}\``,
+      `- Last error: \`${error}\``,
       `- Next step: ${nextStep(file)}`,
       "",
     );
@@ -125,15 +188,15 @@ export function formatMorningReport(night: string, facts: Facts, groups: readonl
     lines.push(`${plural(c.notReached.value, "file")} not reached: ${facts.files.filter((f) => f.status === "not-reached").map((f) => `\`${f.path}\``).join(", ")}.`, "");
   }
 
-  lines.push("## What happened overnight", "", `- Start: ${t.firstTs ?? "no events"}.`);
+  lines.push("## What happened overnight", "", `- Start: ${t.firstTs === null ? "no events" : at(t.firstTs)}.`);
   const timeline = [
-    ...t.killed.map((k) => ({ seq: k.seq, text: `${k.ts}: killed by ${k.signal} during ${k.phase}${k.file === null ? "" : ` on \`${k.file}\``}` })),
-    ...t.resumed.map((r) => ({ seq: r.seq, text: `${r.ts}: resumed with ${plural(r.completed, "file")} done${r.redo === null ? "" : `, redoing \`${r.redo}\``}` })),
-    ...t.hostSlept.map((h) => ({ seq: h.seq, text: `${h.ts}: the Mac slept from ${h.from} to ${h.to} (${duration(h.gapMs)} past the wait step, during ${h.during.replace("_", " ")})` })),
-    ...t.waits.map((w) => ({ seq: w.seq, text: `${w.ts}: ${w.kind} wait, ${duration(w.waitMs)} (${w.detail})` })),
+    ...t.killed.map((k) => ({ seq: k.seq, text: `${at(k.ts)}: killed by ${k.signal} during ${k.phase}${k.file === null ? "" : ` on \`${k.file}\``}` })),
+    ...t.resumed.map((r) => ({ seq: r.seq, text: `${at(r.ts)}: resumed with ${plural(r.completed, "file")} done${r.redo === null ? "" : `, redoing \`${r.redo}\``}` })),
+    ...t.hostSlept.map((h) => ({ seq: h.seq, text: `${at(h.ts)}: the Mac slept from ${at(h.from)} to ${at(h.to)} (${duration(h.gapMs)} past the wait step, during ${h.during.replace("_", " ")})` })),
+    ...t.waits.map((w) => ({ seq: w.seq, text: `${at(w.ts)}: ${w.kind} wait, ${duration(w.waitMs)} (${w.detail})` })),
   ].sort((a, b) => a.seq - b.seq);
   lines.push(...timeline.map((event) => `- ${event.text}.`));
-  lines.push(`- Finish: ${t.lastTs ?? "no events"} (${facts.shift.status}).`);
+  lines.push(`- Finish: ${t.lastTs === null ? "no events" : at(t.lastTs)} (${facts.shift.status}).`);
   if (t.redone.length > 0) {
     lines.push(`- Redone after a kill: ${t.redone.map((f) => `\`${f}\``).join(", ")}.`);
   }
@@ -203,8 +266,8 @@ export function formatMorningReport(night: string, facts: Facts, groups: readonl
     "",
     "## How to check it",
     "",
-    `- Read the ledger: \`less runs/${night}/ledger.jsonl\` (\`report.json\` lists the \`seq\` numbers behind each number).`,
-    `- One file's audit: \`runs/${night}/files/<slug>.json\`.`,
+    `- Read the ledger: \`less ${locations.ledger}\` (\`report.json\` lists the \`seq\` numbers behind each number).`,
+    `- One file's audit: \`${locations.filesDir}/<slug>.json\`.`,
     `- Rerun one file's proof: check out its branch \`typedawn/${night}/<group>\` in the target, then run the target's typecheck and the file's tests.`,
     `- Regenerate this report: \`node src/cli.ts report --night ${night}\`.`,
     "",
@@ -213,9 +276,9 @@ export function formatMorningReport(night: string, facts: Facts, groups: readonl
 }
 
 /** Writes `morning-report.md` and `report.json` (the facts, for the live page) and returns the text. */
-export function writeMorningReport(night: string, paths: RunPaths, status?: ShiftStatus): string {
+export function writeMorningReport(night: string, paths: RunPaths, status?: ShiftStatus, rootDir: string = process.cwd()): string {
   const facts = readFacts(paths, status);
-  const text = formatMorningReport(night, facts, planGroups(loadPlan(paths.plan)));
+  const text = formatMorningReport(night, facts, planGroups(loadPlan(paths.plan)), { locations: reportLocations(paths, rootDir) });
   writeTextAtomic(paths.report, text);
   writeJsonAtomic(paths.reportJson, facts);
   return text;

@@ -2,14 +2,14 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { Ledger, readLedger, type NewLedgerEvent } from "../src/ledger.ts";
+import { Ledger, readLedger, type LedgerEvent, type NewLedgerEvent } from "../src/ledger.ts";
 import { runPaths } from "../src/paths.ts";
 import { freezePlan, makePlan, type PlanFile } from "../src/plan.ts";
 import { buildFacts, readFacts } from "../src/reporter/facts.ts";
 import { planGroups } from "../src/reporter/groups.ts";
 import { measureAccepted } from "../src/reporter/measure.ts";
 import { openPrs, preparePrs } from "../src/reporter/prs.ts";
-import { formatMorningReport, nextStep, writeMorningReport } from "../src/reporter/report.ts";
+import { errorLine, formatMorningReport, localTime, nextStep, reportLocations, writeMorningReport } from "../src/reporter/report.ts";
 import { duration, proofSummary } from "../src/reporter/text.ts";
 import { exec as realExec, type Exec } from "../src/exec.ts";
 import { runNight } from "../src/shift/shift-command.ts";
@@ -131,6 +131,33 @@ describe("facts", () => {
     expect(text).toContain("2 files not reached");
   });
 
+  it("builds check paths from the run's real paths and shows local times", () => {
+    const { p, paths } = fixture();
+    const facts = buildFacts({ plan: p, events: readLedger(paths.ledger).events, audits: new Map(), status: "done" });
+    const dev = runPaths("/repo/test/.tmp", "dev-runs", "dev-2026-12-20-a");
+    const text = formatMorningReport(NIGHT, facts, planGroups(p), { locations: reportLocations(dev, "/repo"), timeZone: "Africa/Lagos" });
+    expect(text).toContain("`less test/.tmp/dev-runs/dev-2026-12-20-a/ledger.jsonl`");
+    expect(text).toContain("`test/.tmp/dev-runs/dev-2026-12-20-a/files/<slug>.json`");
+    expect(text).not.toContain(`runs/${NIGHT}/ledger.jsonl`);
+    expect(text).toMatch(/- Start: 23:00 (WAT|GMT\+1) \(22:00 UTC\)\./);
+    expect(localTime("2026-12-20T16:04:00.000Z", "Africa/Lagos")).toMatch(/^17:04 (WAT|GMT\+1) \(16:04 UTC\)$/);
+    expect(localTime("2026-12-20T23:30:00.000Z", "Africa/Lagos", "2026-12-20T16:00:00.000Z")).toMatch(/^2026-12-21 00:30 /);
+    expect(JSON.stringify(facts)).toContain("2026-12-19T22:00:00.000Z");
+  });
+
+  it("explains a permission-refused park in plain words, with the one line that names the problem", () => {
+    const p = plan([pf(0, "client/h.js")]);
+    const long = `permission: shell, grep -m1 version node_modules/history/package.json reads outside this workspace\n${"filler ".repeat(200)}`;
+    const events: LedgerEvent[] = [
+      { type: "parked", file: "client/h.ts", reason: "permission-refused", detail: long, ts: "2026-12-19T22:00:00.000Z", night: NIGHT, seq: 1 },
+    ];
+    const text = formatMorningReport(NIGHT, buildFacts({ plan: p, events, audits: new Map() }), [], { timeZone: "UTC" });
+    expect(text).toContain("Tirion kept trying a shell command the night rules don't allow (`shell, grep -m1 version node_modules/history/package.json reads outside this workspace`)");
+    expect(text).toContain("Last error: `permission: shell, grep -m1 version node_modules/history/package.json reads outside this workspace`");
+    expect(text).toContain("add a named deny for that command in the night rules");
+    expect(errorLine(`x`.repeat(400)).length).toBeLessThanOrEqual(303);
+  });
+
   it("shows no Sonar loop when none happened", () => {
     const p = plan([pf(0, "x/a.js")]);
     const facts = buildFacts({ plan: p, events: [], audits: new Map() });
@@ -194,7 +221,7 @@ describe("helpers", () => {
     const facts = buildFacts({ plan: p, events: readLedger(paths.ledger).events, audits: new Map() });
     const c = facts.files[2];
     if (c === undefined) throw new Error("missing");
-    for (const reason of ["runtime-change", "retry-cap", "tirion-timeout", "tirion-failed", "provider-unavailable", "spend-cap", "needs-human", null] as const) {
+    for (const reason of ["runtime-change", "retry-cap", "tirion-timeout", "tirion-failed", "provider-unavailable", "spend-cap", "needs-human", "permission-refused", null] as const) {
       expect(nextStep({ ...c, parkReason: reason, parkDetail: "x" }).length).toBeGreaterThan(10);
     }
     expect(proofSummary([facts.files[0] as never])).toContain("types-only passed on every file");

@@ -286,6 +286,26 @@ export function loginEnv(): Record<string, string> {
 
 const SIGNED_OUT = /isn't signed in|not signed in|OAuth session expired|claude auth login/i;
 
+const PERMISSION_TEXT = /non-interactive prompt requested permission/i;
+
+/**
+ * A fail-on-ask stop: Tirion asked for permission for a tool call (a shell read the night rules do not
+ * allow, e.g. through the symlinked `node_modules`). Matches the error text or the `permission_fail`
+ * classification. `target` is the text after "requested permission" (the line that names the problem),
+ * cut to 300 characters; a line that mentions `.env` is replaced, never stored.
+ */
+export function permissionRefusal(parsed: Parsed | null, stderr: string, stdout = ""): { tool: string; target: string } | null {
+  const text = `${stderr}\n${stdout}`;
+  if (!PERMISSION_TEXT.test(text) && parsed?.classification !== "permission_fail") {
+    return null;
+  }
+  const line = text.split("\n").find((candidate) => PERMISSION_TEXT.test(candidate)) ?? text.split("\n").find((candidate) => /permission/i.test(candidate)) ?? "";
+  const after = line.replace(/^.*?requested permission\s*(for|to)?\s*:?\s*/i, "").replace(/^\s*error:\s*/i, "").trim();
+  const tool = /\b(Bash|shell|Read|Edit|Write|WebFetch|WebSearch|Net\w*)\b/i.exec(line)?.[1]?.toLowerCase() ?? "unknown";
+  const target = /(^|[/\s'"=])\.env\b/.test(after) ? "[redacted: mentions .env]" : after === "" ? "unknown" : after.slice(0, 300);
+  return { tool: tool === "bash" ? "shell" : tool, target };
+}
+
 /** True when Tirion's output says the provider sign-in is gone: waiting does not help, a person must sign in. */
 export function isSignedOut(text: string): boolean {
   return SIGNED_OUT.test(text);
@@ -470,6 +490,13 @@ export async function runTirion(options: TirionRunOptions): Promise<TirionResult
       }
       if (status === "incomplete") {
         return park("tirion-failed", `Tirion stopped incomplete (${parsed?.classification ?? "?"}/${parsed?.stopReason ?? "?"}) and the file did not change`);
+      }
+      // A refused tool call ends the attempt under fail-on-ask. The file is not lost: the caller resumes the
+      // session with guidance (a normal retry) and parks `permission-refused` only when the retries run out.
+      const refusal = permissionRefusal(parsed, stderr, stdout);
+      if (refusal !== null) {
+        ledger.append({ type: "permission_refused", file, attempt, tool: refusal.tool, target: refusal.target });
+        return park("permission-refused", `permission: ${refusal.tool}, ${refusal.target}`);
       }
       if (result?.timedOut === true || record?.status === "timed_out" || exitCode === 143) {
         return park("tirion-timeout", `Tirion timed out after ${timeoutSecs}s`);

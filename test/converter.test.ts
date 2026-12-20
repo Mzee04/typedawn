@@ -7,7 +7,7 @@ import { Ledger, readLedger } from "../src/ledger.ts";
 import { runPaths } from "../src/paths.ts";
 import { nightSettingsToml } from "../src/converter/night-rules.ts";
 import { buildTaskText } from "../src/converter/prompt.ts";
-import { errorDetail, parseResetDelay, runTirion } from "../src/converter/tirion.ts";
+import { errorDetail, parseResetDelay, permissionRefusal, runTirion } from "../src/converter/tirion.ts";
 import { prepareWorktree, typedPath } from "../src/converter/worktree.ts";
 import { makeTempDir } from "./helpers.ts";
 
@@ -269,14 +269,14 @@ describe("runTirion", () => {
   });
 
   it("logs spend for a failed attempt that printed usage", async () => {
-    const s = await setup(["permission-fail"]);
+    const s = await setup(["fail-usage"]);
     const r = await s.run();
     expect(r).toMatchObject({ ok: false, reason: "tirion-failed" });
     expect(s.events().at(-1)).toMatchObject({ type: "spend", usd: 0.035696, coveredUsd: 0.035696, inputTokens: 19411, outputTokens: 50 });
   });
 
   it("logs only the session difference for a resumed failed attempt", async () => {
-    const s = await setup(["permission-fail", "permission-fail"]);
+    const s = await setup(["fail-usage", "fail-usage"]);
     await s.run();
     await s.run({ attempt: 2, sessionId: "sess_abc123" });
     const spends = s.events().filter((e) => e.type === "spend");
@@ -285,7 +285,7 @@ describe("runTirion", () => {
   });
 
   it("logs the turn figure for a success after a failure in the same session", async () => {
-    const s = await setup(["permission-fail", "success"]);
+    const s = await setup(["fail-usage", "success"]);
     await s.run();
     const r = await s.run({ attempt: 2, sessionId: "sess_abc123" });
     expect(r).toMatchObject({ ok: true, costUsd: 0.165305 });
@@ -299,6 +299,27 @@ describe("runTirion", () => {
     for (const name of ["sed", "grep", "cat", "rg", "find", "ls", "awk", "wc"]) expect(toml).toContain(`"Bash(${name} *)"`);
     expect(toml).not.toContain('"Bash(head *)"');
     expect(toml).not.toContain('"Bash(tail *)"');
+  });
+
+  it("recognises a refused permission, ledgers it and returns permission-refused", async () => {
+    const s = await setup(["refused"]);
+    const r = await s.run();
+    expect(r).toMatchObject({ ok: false, reason: "permission-refused" });
+    const refused = s.events().find((e) => e.type === "permission_refused");
+    expect(refused).toMatchObject({ attempt: 1, tool: "shell" });
+    expect(refused?.type === "permission_refused" && refused.target).toContain("node_modules/history/package.json");
+    expect(refused?.type === "permission_refused" && refused.target.length).toBeLessThanOrEqual(300);
+  });
+
+  it("never ledgers a refused target that mentions .env", () => {
+    expect(permissionRefusal(null, "error: non-interactive prompt requested permission: Read(/x/.env)")).toMatchObject({ target: "[redacted: mentions .env]" });
+    expect(permissionRefusal(null, "boom")).toBeNull();
+  });
+
+  it("states the no-shell-reads rule in the task text", () => {
+    const text = buildTaskText({ file: "a.ts", typecheckCommands: TYPECHECK, nodeModulesPath: "/base/node_modules" });
+    expect(text).toContain("Do not run shell commands to read or search files");
+    expect(text).toContain("/base/node_modules");
   });
 
   it("parks provider-unavailable after 5 retries", async () => {

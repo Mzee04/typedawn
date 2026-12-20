@@ -1,9 +1,9 @@
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { existsSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { writeJsonAtomic } from "../atomic.ts";
 import type { ShiftConfig } from "../config.ts";
 import { writeNightSettings } from "../converter/night-rules.ts";
-import { buildTaskText } from "../converter/prompt.ts";
+import { buildTaskText, permissionRefusedMessage } from "../converter/prompt.ts";
 import { fileAtCap, nightLimits } from "../spend.ts";
 import { readLedger } from "../ledger.ts";
 import { runTirion, type TirionResult } from "../converter/tirion.ts";
@@ -148,6 +148,15 @@ interface Pending {
   base: number;
 }
 
+/** The real directory the worktree's `node_modules` symlink points to; undefined when there is none. */
+function realNodeModules(worktree: string): string | undefined {
+  try {
+    return realpathSync(join(worktree, "node_modules"));
+  } catch {
+    return undefined;
+  }
+}
+
 export function tirionConvert(options: FileWorkersOptions, context: FileContext, prepared: PreparedWorktree): ConvertFn {
   return (input) =>
     runTirion({
@@ -161,6 +170,7 @@ export function tirionConvert(options: FileWorkersOptions, context: FileContext,
         file: prepared.to,
         typecheckCommands: options.config.typecheckCommands,
         toolchain: context.plan.baselines.toolchain,
+        ...(realNodeModules(prepared.worktree) === undefined ? {} : { nodeModulesPath: realNodeModules(prepared.worktree) as string }),
         ...(input.rejection === undefined ? {} : { rejection: input.rejection }),
       }),
       sessionId: input.sessionId,
@@ -197,13 +207,13 @@ async function commit(exec: Exec, prepared: PreparedWorktree, sessionId: string 
 export function createFileWorkers(options: FileWorkersOptions): {
   work: WorkFn;
   verify: VerifyFn;
-  retryParked: (context: FileContext, sessionId: string) => Promise<Verdict>;
+  retryParked: (context: FileContext, sessionId: string | null) => Promise<Verdict>;
 } {
   const now = options.now ?? (() => new Date());
   const pending = new Map<string, Pending>();
   const terminal = new Map<string, FileAudit>();
   /** Files parked `provider-unavailable` that are being run once more, resuming their session. */
-  const resuming = new Map<string, { attempt: number; sessionId: string }>();
+  const resuming = new Map<string, { attempt: number; sessionId: string | null }>();
 
   const save = (audit: FileAudit, state: AuditState) => {
     audit.state = state;
@@ -317,8 +327,26 @@ export function createFileWorkers(options: FileWorkersOptions): {
     };
 
     let result = job.first;
+    /** Resumes the same Tirion session as the next attempt, with `rejection` as the message. */
+    const resumeWith = async (attempt: number, rejection: string): Promise<void> => {
+      const resumeSession = result.sessionId;
+      evidence.push(ledger.append({ type: "retry", file: prepared.to, attempt: attempt + 1, resumeSession }).seq);
+      audit.attempts.push(newAttempt(attempt + 1));
+      save(audit, "typing");
+      result = await convert({ attempt: attempt + 1, rejection, sessionId: resumeSession });
+      recordTirion(audit, attempt + 1, result);
+      save(audit, "verifying");
+    };
     for (let attempt = base + 1; ; attempt += 1) {
       if (!result.ok) {
+        // A refused shell command is retried like a rejection (it counts toward the retry cap), with guidance.
+        if (result.reason === "permission-refused" && attempt - base <= retryCap) {
+          if (fileAtCap(readLedger(ledger.path).events, options.config, prepared.to)) {
+            return park("spend-cap", `${prepared.to} has reached its per-file cap of $${options.config.perFileCapUsd}; not retried`);
+          }
+          await resumeWith(attempt, permissionRefusedMessage(result.detail.replace(/^permission:\s*/, ""), realNodeModules(prepared.worktree)));
+          continue;
+        }
         return park(result.reason, result.detail);
       }
       const current = audit.attempts[attempt - 1] ?? newAttempt(attempt);
@@ -375,25 +403,16 @@ export function createFileWorkers(options: FileWorkersOptions): {
       if (attempt - base > retryCap) {
         return park("retry-cap", `rejected ${attempt} times; last rejection by ${outcome.check}`);
       }
-      const resumeSession = result.sessionId;
-      evidence.push(ledger.append({ type: "retry", file: prepared.to, attempt: attempt + 1, resumeSession }).seq);
-      audit.attempts.push(newAttempt(attempt + 1));
-      save(audit, "typing");
-      result = await convert({
-        attempt: attempt + 1,
-        rejection: `Check ${outcome.check} rejected the file:\n${outcome.messages.join("\n")}`,
-        sessionId: resumeSession,
-      });
-      recordTirion(audit, attempt + 1, result);
-      save(audit, "verifying");
+      await resumeWith(attempt, `Check ${outcome.check} rejected the file:\n${outcome.messages.join("\n")}`);
     }
   };
 
   /**
    * One more run of a file parked `provider-unavailable`: its worktree is rebuilt from the base (as any redo is)
    * and its own Tirion session is resumed under the next attempt number, so its spend is a new `(sessionId, attempt)`.
+   * A null `sessionId` (a `permission-refused` file) starts a fresh Tirion session instead.
    */
-  const retryParked = async (context: FileContext, sessionId: string): Promise<Verdict> => {
+  const retryParked = async (context: FileContext, sessionId: string | null): Promise<Verdict> => {
     const existing = readAudit(options.paths, context.file.slug);
     if (existing === null || existing.verdict !== "parked") {
       throw new Error(`${context.file.slug} is not parked; nothing to retry`);
