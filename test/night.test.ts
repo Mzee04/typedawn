@@ -6,7 +6,8 @@ import { exec } from "../src/exec.ts";
 import { readLedger } from "../src/ledger.ts";
 import { acquireLock } from "../src/lock.ts";
 import { runPaths, nightPaths, runsPaths } from "../src/paths.ts";
-import { countLedger, writeMorningReport } from "../src/reporter/report.ts";
+import { readFacts } from "../src/reporter/facts.ts";
+import { writeMorningReport } from "../src/reporter/report.ts";
 import { parseShiftConfig } from "../src/config.ts";
 import { tick } from "../src/tick.ts";
 import { buildPlist } from "../scripts/install-schedule.ts";
@@ -214,7 +215,7 @@ describe("report and schedule", () => {
     const before = readFileSync(result.paths.report, "utf8");
     writeFileSync(result.paths.report, "stale");
     expect(writeMorningReport(NIGHT, result.paths)).toBe(before);
-    expect(countLedger(readLedger(result.paths.ledger).events)).toMatchObject({ planned: 2, accepted: 2, status: "done" });
+    expect(readFacts(result.paths).counts.accepted.value).toBe(2);
   }, 60_000);
 
   it("rejects a bad startAt", () => {

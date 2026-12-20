@@ -14,6 +14,7 @@ import { acquireLock } from "../lock.ts";
 import { nightPaths, type RunPaths } from "../paths.ts";
 import { loadPlan, type Plan } from "../plan.ts";
 import { recover, type RecoverResult } from "../recover.ts";
+import { measureAccepted } from "../reporter/measure.ts";
 import { writeMorningReport } from "../reporter/report.ts";
 import { survey as realSurvey } from "../surveyor/survey.ts";
 import { createHandoffFileTool, type FileContext } from "./file-step.ts";
@@ -117,14 +118,15 @@ async function keepAwake(enabled: boolean): Promise<Awake> {
   return { state, stop: () => void child.kill() };
 }
 
-function createReportTool(night: string, paths: RunPaths, enter: () => void): ToolDefinition {
+function createReportTool(night: string, paths: RunPaths, enter: () => void, measure: () => Promise<unknown> = async () => undefined): ToolDefinition {
   return tool({
     name: REPORT_TOOL_NAME,
     description: "Writes the morning report from the ledger.",
     inputSchema: { type: "object", properties: { night: { type: "string" } }, additionalProperties: true },
     annotations: { idempotent: true },
-    execute: () => {
+    execute: async () => {
       enter();
+      await measure();
       const finished = readLedger(paths.ledger).events.find((event) => event.type === "shift_finished");
       const status: ShiftStatus = finished?.type === "shift_finished" ? finished.status : "done";
       writeMorningReport(night, paths, status);
@@ -247,9 +249,14 @@ export async function runNight(options: ShiftCommandOptions): Promise<ShiftComma
       },
     };
     const reportTool = withEndOfNightRetry(
-      createReportTool(night, paths, () => {
-        state.phase = "report";
-      }),
+      createReportTool(
+        night,
+        paths,
+        () => {
+          state.phase = "report";
+        },
+        () => measureAccepted({ exec, targetPath: config.targetPath, plan, ledger }),
+      ),
       guard,
     );
     if (trackedFileTool.name !== FILE_TOOL_NAME) {
@@ -258,6 +265,7 @@ export async function runNight(options: ShiftCommandOptions): Promise<ShiftComma
     const result = await runShift({ plan, paths, ledger, fileTool: trackedFileTool, reportTool });
     // A capped or failed night still gets a report that agrees with its final ledger line.
     if (result.mode !== "already-finished") {
+      await measureAccepted({ exec, targetPath: config.targetPath, plan, ledger });
       writeMorningReport(night, paths);
     }
     return {

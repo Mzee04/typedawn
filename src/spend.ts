@@ -20,7 +20,7 @@ const MICROS = 1e6;
 type SpendEvent = Extract<LedgerEvent, { type: "spend" }>;
 
 /** Each `(sessionId, attempt)` once: a resumed shift may log the same attempt again. The last line wins. */
-function uniqueSpends(events: readonly LedgerEvent[]): SpendEvent[] {
+export function uniqueSpends(events: readonly LedgerEvent[]): SpendEvent[] {
   const seen = new Map<string, SpendEvent>();
   for (const event of events) {
     if (event.type === "spend") {
@@ -30,24 +30,24 @@ function uniqueSpends(events: readonly LedgerEvent[]): SpendEvent[] {
   return [...seen.values()];
 }
 
-function total(spends: readonly SpendEvent[]): NightSpend {
+export function totalSpend(spends: readonly SpendEvent[]): NightSpend {
   const estimatedUsd = spends.reduce((sum, event) => sum + event.usd, 0);
   const coveredUsd = spends.reduce((sum, event) => sum + event.coveredUsd, 0);
   return { estimatedUsd, coveredUsd, paidUsd: Math.max(0, estimatedUsd - coveredUsd) };
 }
 
 export function nightSpend(ledger: readonly LedgerEvent[]): NightSpend {
-  return total(uniqueSpends(ledger));
+  return totalSpend(uniqueSpends(ledger));
 }
 
 /** What one Tirion session has cost so far, over every attempt and probe on it. */
 export function sessionSpend(ledger: readonly LedgerEvent[], sessionId: string): number {
-  return total(uniqueSpends(ledger).filter((event) => event.sessionId === sessionId)).estimatedUsd;
+  return totalSpend(uniqueSpends(ledger).filter((event) => event.sessionId === sessionId)).estimatedUsd;
 }
 
 /** What one file has cost (its typed path is the ledger key), failed and parked attempts included. */
 export function fileSpend(ledger: readonly LedgerEvent[], file: string): number {
-  return total(uniqueSpends(ledger).filter((event) => event.file === file)).estimatedUsd;
+  return totalSpend(uniqueSpends(ledger).filter((event) => event.file === file)).estimatedUsd;
 }
 
 /** True when the file's spend so far (every attempt, resume and probe on it) has reached `perFileCapUsd`. */

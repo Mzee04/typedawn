@@ -6,12 +6,13 @@ import { exec } from "./exec.ts";
 import { Ledger } from "./ledger.ts";
 import { nightPaths } from "./paths.ts";
 import { recover } from "./recover.ts";
+import { openPrs, preparePrs } from "./reporter/prs.ts";
 import { writeMorningReport } from "./reporter/report.ts";
 import { runNight } from "./shift/shift-command.ts";
 import { tick } from "./tick.ts";
 import { survey } from "./surveyor/survey.ts";
 
-const USAGE = "Usage: node src/cli.ts shift --night <id> [--max-files <n>] [--fake-converter]\n       node src/cli.ts tick [--now <iso>]\n       node src/cli.ts report --night <id>\n       node src/cli.ts recover --night <id> [--run]\n       node src/cli.ts survey --night <YYYY-MM-DD> [--runs-dir <dir>] [--max-files <n>] [--config <file>]\n       node src/cli.ts recover --night <YYYY-MM-DD> [--at <iso>] [--runs-dir <dir>] [--config <file>]";
+const USAGE = "Usage: node src/cli.ts shift --night <id> [--max-files <n>] [--fake-converter]\n       node src/cli.ts tick [--now <iso>]\n       node src/cli.ts report --night <id>\n       node src/cli.ts prs --night <id> [--open]\n       node src/cli.ts recover --night <id> [--run]\n       node src/cli.ts survey --night <YYYY-MM-DD> [--runs-dir <dir>] [--max-files <n>] [--config <file>]\n       node src/cli.ts recover --night <YYYY-MM-DD> [--at <iso>] [--runs-dir <dir>] [--config <file>]";
 
 async function runSurvey(argv: string[]): Promise<void> {
   const { values } = parseArgs({
@@ -161,6 +162,25 @@ async function runReport(argv: string[]): Promise<void> {
   console.log(`wrote ${paths.report}`);
 }
 
+async function runPrs(argv: string[]): Promise<void> {
+  const { values } = parseArgs({ args: argv, options: { night: { type: "string" }, open: { type: "boolean" }, config: { type: "string" } }, strict: true });
+  if (values.night === undefined) {
+    throw new Error(`--night is required. ${USAGE}`);
+  }
+  const config = loadShiftConfig(resolve(values.config ?? "typedawn.config.json"));
+  const paths = nightPaths(process.cwd(), config.runsDir, values.night);
+  const options = { exec, config, paths, night: values.night };
+  if (values.open === true) {
+    const opened = await openPrs(options);
+    for (const pr of opened.opened) console.log(`opened ${pr.group}: ${pr.url}`);
+    for (const skip of opened.skipped) console.log(`skipped ${skip.group}: ${skip.reason}`);
+    return;
+  }
+  const result = await preparePrs(options);
+  for (const pr of result.prepared) console.log(`prepared ${pr.branch} (${pr.files.length} files, typecheck ${pr.typecheck})`);
+  for (const skip of result.skipped) console.log(`skipped ${skip.group}: ${skip.reason}`);
+}
+
 export async function main(argv: string[]): Promise<void> {
   const [command, ...rest] = argv;
   if (command === "shift") {
@@ -173,6 +193,10 @@ export async function main(argv: string[]): Promise<void> {
   }
   if (command === "report") {
     await runReport(rest);
+    return;
+  }
+  if (command === "prs") {
+    await runPrs(rest);
     return;
   }
   if (command === "recover") {

@@ -36,6 +36,10 @@ interface Payloads {
   redelivered: { original: string; copy: string; planFingerprint: string };
   recovery: { step: "sweep" | "plan" | "apply"; detail: string };
   pr_opened: { folder: string; url: string; files: string[] };
+  /** A group's PR branch was built locally (nothing pushed). `typecheck` is the worktree-safe check run on the branch. */
+  pr_prepared: { group: string; branch: string; files: string[]; commits: string[]; typecheck: "pass" | "fail" | "skipped"; detail: string };
+  /** The typed file as committed: `any` types and suppression comments (`file` is the typed path). */
+  measured: { commit: string; anyCount: number; suppressions: number };
   spend: {
     sessionId: string;
     attempt: number;
@@ -86,6 +90,8 @@ const LEDGER_TYPES: readonly string[] = [
   "redelivered",
   "recovery",
   "pr_opened",
+  "pr_prepared",
+  "measured",
   "spend",
   "provider_retry",
   "quota_wait",
