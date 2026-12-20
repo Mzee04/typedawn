@@ -69,7 +69,18 @@ export function formatMorningReport(night: string, facts: Facts, groups: readonl
   const c = facts.counts;
   const s = facts.spend;
   const t = facts.time;
-  const lines: string[] = [`# TypeDawn morning report ${night}`, "", `Shift status: ${facts.shift.status}`, "", "## Summary", ""];
+  const lines: string[] = [`# TypeDawn morning report ${night}`, "", `Shift status: ${facts.shift.status}`, ""];
+  if (facts.shift.status === "signed-out") {
+    lines.push(
+      "## The provider sign-in expired",
+      "",
+      `The Claude sign-in that Tirion uses expired at ${t.lastTs ?? "an unknown time"}. The shift stopped there instead of parking the rest of the night's files; the file in flight was put back as not done.`,
+      "",
+      "How to fix it: run `claude auth login`, then run the same night again (`node src/cli.ts shift --night " + night + "`). Waiting does not help.",
+      "",
+    );
+  }
+  lines.push("## Summary", "");
   lines.push(
     `1. Typed ${c.typed.value} of ${plural(c.planned.value, "planned file")}; ${c.renameOnly.value} accepted as a rename only.`,
     `2. Ready to review: ${c.accepted.value} accepted ${c.accepted.value === 1 ? "file" : "files"}.`,

@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { writeJsonAtomic } from "./atomic.ts";
 import { NO_TOOLCHAIN, type Toolchain } from "./toolchain.ts";
-import { assertNightId, fileSlug } from "./paths.ts";
+import { assertRunNightId, fileSlug } from "./paths.ts";
 import {
   getInteger,
   getNonEmptyString,
@@ -150,7 +150,7 @@ export function validatePlan(raw: unknown): Plan {
   assertFileOrder(files);
   const plan: Plan = {
     version: 1,
-    night: assertNightId(getString(raw, "night")),
+    night: assertRunNightId(getString(raw, "night")),
     target: {
       path: getNonEmptyString(target, "path", "target"),
       fork: getNonEmptyString(target, "fork", "target"),

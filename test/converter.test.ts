@@ -36,7 +36,7 @@ function config(dir: string, repo: string): ShiftConfig {
   return {
     targetPath: repo, fork: "f", upstream: "u", baseBranch: "main", targetNodeBin: "/nonexistent-bin",
     tirionBin: FAKE, workRoot: join(dir, "work"), runsDir: "runs", supervisorId: "typedawn-converter", staleAfterMs: 300000,
-    retryCap: 2, fileTimeoutMs: 5000, nightlySpendCapUsd: 40, perFileCapUsd: 2.5, maxFiles: null, include: [], exclude: [],
+    retryCap: 2, fileTimeoutMs: 30000, nightlySpendCapUsd: 40, perFileCapUsd: 2.5, maxFiles: null, include: [], exclude: [],
     typecheckCommands: TYPECHECK, startAt: "22:30",
   };
 }
@@ -230,7 +230,7 @@ describe("runTirion", () => {
     const session = s.events().find((e) => e.type === "tirion_session");
     expect(r.ok && session).toMatchObject({ subagentSessionId: r.ok ? r.subagentSessionId : "" });
     const args = JSON.parse(s.calls()[0] ?? "[]") as string[];
-    expect(args).toEqual(expect.arrayContaining(["--access", "manual", "--prompt-permission-mode", "fail-on-ask", "--format", "result-json", "--timeout", "5"]));
+    expect(args).toEqual(expect.arrayContaining(["--access", "manual", "--prompt-permission-mode", "fail-on-ask", "--format", "result-json", "--timeout", "30"]));
     expect(args).not.toContain("--resume");
   });
 

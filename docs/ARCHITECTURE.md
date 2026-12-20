@@ -475,3 +475,14 @@ files; Windows; multi-repo targets; non-JS files; installing from the `@omega` s
 10. Tick and schedule (`lastRunAt`, double firing gives one run), `shift`, `recover`, `report` commands.
 11. Reporter and per-folder PR branch preparation.
 12. The kill-test demo, real run on the target fork for one file, then commit `runs/`.
+
+## 15. Plain stores under `runs/` (session 12)
+
+Omega 1.5.0 encrypts its subagent session store by default (`omega-encrypted-store v2 aes-256-gcm`, key in the
+user's key file) and refuses a plain file next to the `.encrypted` marker. `runs/` is committed for the judges,
+who do not have the key, so TypeDawn sets `OMEGA_STORE_ENCRYPTION=off` for its own process (`src/plain-stores.ts`)
+and `exec` passes it to children. `typedawn check-run --night <id>` must pass before a run's files are committed:
+it scans for token-like secrets and env secret values (file and line only) and fails on any encrypted store.
+
+A provider sign-in that expired ends the night with `shift_finished` status `signed-out` (the file is put back as
+not done, not parked); a person runs `claude auth login` and re-runs the same night.

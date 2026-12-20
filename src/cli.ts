@@ -9,10 +9,14 @@ import { recover } from "./recover.ts";
 import { openPrs, preparePrs } from "./reporter/prs.ts";
 import { writeMorningReport } from "./reporter/report.ts";
 import { runNight } from "./shift/shift-command.ts";
+import { checkRun, readSecretsFile } from "./check-run.ts";
+import { runKillTest } from "./demo/kill-test.ts";
+import type { ShiftStatus } from "./ledger.ts";
+import { usePlainStores } from "./plain-stores.ts";
 import { tick } from "./tick.ts";
 import { survey } from "./surveyor/survey.ts";
 
-const USAGE = "Usage: node src/cli.ts shift --night <id> [--max-files <n>] [--fake-converter]\n       node src/cli.ts tick [--now <iso>]\n       node src/cli.ts report --night <id>\n       node src/cli.ts prs --night <id> [--open]\n       node src/cli.ts recover --night <id> [--run]\n       node src/cli.ts survey --night <YYYY-MM-DD> [--runs-dir <dir>] [--max-files <n>] [--config <file>]\n       node src/cli.ts recover --night <YYYY-MM-DD> [--at <iso>] [--runs-dir <dir>] [--config <file>]";
+const USAGE = "Usage: node src/cli.ts shift --night <id> [--max-files <n>] [--fake-converter]\n       node src/cli.ts tick [--now <iso>]\n       node src/cli.ts report --night <id>\n       node src/cli.ts prs --night <id> [--open]\n       node src/cli.ts recover --night <id> [--run]\n       node src/cli.ts check-run --night <id>\n       node src/cli.ts demo kill-test [--dir <dir>]\n       node src/cli.ts survey --night <YYYY-MM-DD> [--runs-dir <dir>] [--max-files <n>] [--config <file>]\n       node src/cli.ts recover --night <YYYY-MM-DD> [--at <iso>] [--runs-dir <dir>] [--config <file>]";
 
 async function runSurvey(argv: string[]): Promise<void> {
   const { values } = parseArgs({
@@ -87,8 +91,36 @@ async function runRecover(argv: string[]): Promise<void> {
   if (values.run === true) {
     const shifted = await runNight({ config, root: process.cwd(), night: values.night, log: (line) => console.log(line) });
     console.log(`night ${shifted.night}: ${shifted.mode}, status ${shifted.status}`);
-    process.exitCode = shifted.status === "failed" || shifted.status === "provider-down" ? 1 : 0;
+    process.exitCode = failedStatus(shifted.status) ? 1 : 0;
   }
+}
+
+function failedStatus(status: ShiftStatus): boolean {
+  return status === "failed" || status === "provider-down" || status === "signed-out";
+}
+
+async function runCheckRun(argv: string[]): Promise<void> {
+  const { values } = parseArgs({ args: argv, options: { night: { type: "string" }, config: { type: "string" } }, strict: true });
+  if (values.night === undefined) {
+    throw new Error(`--night is required. ${USAGE}`);
+  }
+  const config = loadShiftConfig(resolve(values.config ?? "typedawn.config.json"));
+  const paths = nightPaths(process.cwd(), config.runsDir, values.night);
+  // The repo's .env holds the operator's keys; they are compared against, never loaded into process.env.
+  const result = checkRun(paths.nightDir, { ...readSecretsFile(resolve(process.cwd(), ".env")), ...process.env });
+  for (const finding of result.findings) console.log(`${finding.file}:${finding.line}: ${finding.problem}`);
+  console.log(`night ${values.night}: scanned ${result.scanned} file(s), ${result.findings.length} finding(s)`);
+  process.exitCode = result.findings.length === 0 ? 0 : 1;
+}
+
+async function runDemo(argv: string[]): Promise<void> {
+  const [which, ...rest] = argv;
+  if (which !== "kill-test") {
+    throw new Error(`Unknown demo "${which ?? ""}". ${USAGE}`);
+  }
+  const { values } = parseArgs({ args: rest, options: { dir: { type: "string" } }, strict: true });
+  const outcome = await runKillTest({ ...(values.dir === undefined ? {} : { dir: resolve(values.dir) }), log: (line) => console.log(line) });
+  process.exitCode = outcome.ok ? 0 : 1;
 }
 
 function parseMaxFiles(raw: string | undefined): number | undefined {
@@ -127,7 +159,7 @@ async function runShiftCommand(argv: string[]): Promise<void> {
     log: (line) => console.log(line),
   });
   console.log(`night ${result.night}: ${result.mode}, status ${result.status}, report ${result.paths.report}`);
-  process.exitCode = result.status === "failed" || result.status === "provider-down" ? 1 : 0;
+  process.exitCode = failedStatus(result.status) ? 1 : 0;
 }
 
 async function runTickCommand(argv: string[]): Promise<void> {
@@ -145,7 +177,7 @@ async function runTickCommand(argv: string[]): Promise<void> {
     runNight: (night, runId) => runNight({ config, root, night, runId, log: (line) => console.log(line) }),
     log: (line) => console.log(line),
   });
-  process.exitCode = outcome.kind === "failed" ? 1 : 0;
+  process.exitCode = outcome.kind === "failed" || (outcome.kind === "ran" && failedStatus(outcome.status)) ? 1 : 0;
 }
 
 async function runReport(argv: string[]): Promise<void> {
@@ -182,6 +214,7 @@ async function runPrs(argv: string[]): Promise<void> {
 }
 
 export async function main(argv: string[]): Promise<void> {
+  usePlainStores();
   const [command, ...rest] = argv;
   if (command === "shift") {
     await runShiftCommand(rest);
@@ -201,6 +234,14 @@ export async function main(argv: string[]): Promise<void> {
   }
   if (command === "recover") {
     await runRecover(rest);
+    return;
+  }
+  if (command === "check-run") {
+    await runCheckRun(rest);
+    return;
+  }
+  if (command === "demo") {
+    await runDemo(rest);
     return;
   }
   if (command === "survey") {

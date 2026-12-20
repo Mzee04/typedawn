@@ -11,7 +11,7 @@ export type ParkReason =
   | "provider-unavailable"
   | "spend-cap"
   | "needs-human";
-export type ShiftStatus = "done" | "capped" | "failed" | "provider-down";
+export type ShiftStatus = "done" | "capped" | "failed" | "provider-down" | "signed-out";
 
 interface Payloads {
   surveyed: { candidates: number; skipped: number; planned: number; cycles: number; warnings: number };
@@ -31,7 +31,7 @@ interface Payloads {
   proof: { check: CheckName; ok: boolean; detail: Record<string, string> };
   accepted: { commit: string; proofs: string[]; diffStat: string; renameOnly?: true };
   parked: { reason: ParkReason; detail: string };
-  killed: { signal: string; phase: string };
+  killed: { signal: string; phase: string; detail?: string };
   resumed: { fromCheckpoint: number; completed: string[]; redo: string | null };
   redelivered: { original: string; copy: string; planFingerprint: string };
   recovery: { step: "sweep" | "plan" | "apply"; detail: string };
@@ -153,6 +153,13 @@ export function readLedger(path: string): LedgerRead {
     }
   });
   return { events, tornTail, lines: tornTail ? lines.slice(0, -1) : lines };
+}
+
+type Finished = Extract<LedgerEvent, { type: "shift_finished" }>;
+
+/** The `shift_finished` that ends a night. `signed-out` does not: the same night is run again after signing in. */
+export function endOfNight(events: readonly LedgerEvent[]): Finished | undefined {
+  return events.find((event): event is Finished => event.type === "shift_finished" && event.status !== "signed-out");
 }
 
 export interface LedgerOptions {

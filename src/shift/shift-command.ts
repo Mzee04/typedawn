@@ -6,10 +6,12 @@ import type { ShiftConfig } from "../config.ts";
 import type { ConvertFn } from "../verifier/verdict.ts";
 import { createFileWorkers, type FileWorkersOptions } from "../verifier/verdict.ts";
 import { typedPath, type PreparedWorktree } from "../converter/worktree.ts";
+import { checkSignedIn, SIGN_IN_FIX, SignedOutError } from "../converter/tirion.ts";
 import { exec as realExec, type Exec } from "../exec.ts";
 import { NightMailbox } from "../handoff/mailbox.ts";
 import { loadInteractiveSessions } from "../handoff/sessions.ts";
-import { Ledger, readLedger, type ShiftStatus } from "../ledger.ts";
+import { endOfNight, Ledger, readLedger, type ShiftStatus } from "../ledger.ts";
+import { usePlainStores } from "../plain-stores.ts";
 import { acquireLock } from "../lock.ts";
 import { nightPaths, type RunPaths } from "../paths.ts";
 import { loadPlan, type Plan } from "../plan.ts";
@@ -42,6 +44,8 @@ export interface ShiftCommandOptions {
   workers?: Partial<FileWorkersOptions>;
   guard?: Partial<Pick<NightGuardOptions, "probe" | "sleep">>;
   survey?: typeof realSurvey;
+  /** Asks whether the provider sign-in still works, before the first file (default: a cheap Tirion probe; not run with the fake converter). */
+  signInCheck?: () => Promise<{ ok: boolean; detail: string }>;
   /** Hold the machine awake with `caffeinate` (default: on macOS only). */
   caffeinate?: boolean;
   /** Install SIGINT/SIGTERM handlers that write `killed` (default true). */
@@ -64,6 +68,11 @@ export interface ShiftCommandResult {
 /** A deterministic stand-in for Tirion: it adds one unused, type-only alias and reports a zero-cost session. */
 export function fakeConverter(config: Pick<ShiftConfig, "nightlySpendCapUsd">): (prepared: PreparedWorktree, context: FileContext) => ConvertFn {
   return (prepared, context) => async (input) => {
+    // The kill test slows each file down so that it can be killed while one is in flight.
+    const delayMs = Number(process.env["TYPEDAWN_FAKE_DELAY_MS"] ?? 0);
+    if (delayMs > 0) {
+      await new Promise((done) => setTimeout(done, delayMs));
+    }
     appendFileSync(join(prepared.worktree, prepared.to), "\ntype TypeDawnFake = unknown;\n");
     const sessionId = `fake-${context.file.slug}`;
     context.ledger.append({
@@ -127,7 +136,7 @@ function createReportTool(night: string, paths: RunPaths, enter: () => void, mea
     execute: async () => {
       enter();
       await measure();
-      const finished = readLedger(paths.ledger).events.find((event) => event.type === "shift_finished");
+      const finished = endOfNight(readLedger(paths.ledger).events);
       const status: ShiftStatus = finished?.type === "shift_finished" ? finished.status : "done";
       writeMorningReport(night, paths, status);
       return { status };
@@ -141,6 +150,7 @@ export async function runNight(options: ShiftCommandOptions): Promise<ShiftComma
   const log = options.log ?? (() => undefined);
   const now = options.now ?? (() => new Date());
   const exec = options.exec ?? realExec;
+  usePlainStores();
   const paths = nightPaths(options.root, config.runsDir, night);
   const lock = acquireLock(join(paths.nightDir, "shift.lock"));
   if (lock === null) {
@@ -148,6 +158,7 @@ export async function runNight(options: ShiftCommandOptions): Promise<ShiftComma
   }
   const state: { phase: ShiftPhase; file: string | undefined } = { phase: "starting", file: undefined };
   let awake: Awake | undefined;
+  let signedOut: SignedOutError | undefined;
   const onSignal = (signal: NodeJS.Signals) => {
     // A fresh Ledger reads the file again, so its seq follows whatever the running one wrote.
     new Ledger(paths.ledger, night, { now }).append({
@@ -186,7 +197,7 @@ export async function runNight(options: ShiftCommandOptions): Promise<ShiftComma
     const plan = loadPlan(paths.plan);
     const ledger = new Ledger(paths.ledger, night, { now });
     const before = readLedger(paths.ledger).events;
-    const unfinished = !before.some((event) => event.type === "shift_finished");
+    const unfinished = endOfNight(before) === undefined;
     if (!before.some((event) => event.type === "queued")) {
       ledger.append({ type: "queued", planHash: plan.planHash, files: plan.files.length, runId: options.runId ?? "manual" });
     }
@@ -198,6 +209,16 @@ export async function runNight(options: ShiftCommandOptions): Promise<ShiftComma
       fakeConverter: options.fakeConverter === true,
       caffeinate: awake.state,
     });
+    const startedSeq = readLedger(paths.ledger).events.length === 0 ? 0 : Math.max(...readLedger(paths.ledger).events.map((event) => event.seq));
+    /** The sign-in expired: the in-flight file stays not done, the ledger and the report say so, the exit is non-zero. */
+    const finishSignedOut = async (): Promise<ShiftCommandResult> => {
+      if (!readLedger(paths.ledger).events.some((event) => event.type === "shift_finished" && event.status === "signed-out" && event.seq > startedSeq)) {
+        ledger.append({ type: "shift_finished", status: "signed-out" });
+      }
+      log(`provider sign-in expired: ${signedOut?.detail ?? ""}. ${SIGN_IN_FIX}`);
+      writeMorningReport(night, paths);
+      return { night, status: "signed-out", mode: unfinished && planExists ? "resumed" : "started", surveyed: !planExists, recovery, caffeinate: awake?.state ?? "off", paths, plan };
+    };
 
     let recovery: RecoverResult | null = null;
     if (unfinished && existsSync(paths.delegatedWork)) {
@@ -217,6 +238,17 @@ export async function runNight(options: ShiftCommandOptions): Promise<ShiftComma
     }
 
     state.phase = "shift";
+    // A cheap probe before the first file: an expired sign-in ends the night at once instead of parking every file.
+    const signIn =
+      options.signInCheck ??
+      (options.fakeConverter === true ? undefined : () => checkSignedIn(config, options.root));
+    if (unfinished && signIn !== undefined) {
+      const answer = await signIn();
+      if (!answer.ok) {
+        signedOut = new SignedOutError(answer.detail);
+        return finishSignedOut();
+      }
+    }
     const workers = createFileWorkers({
       exec,
       config,
@@ -234,7 +266,23 @@ export async function runNight(options: ShiftCommandOptions): Promise<ShiftComma
       verify: workers.verify,
       guard,
     });
-    const trackedFileTool: ToolDefinition = {
+    const stopOnSignedOut = (tool: ToolDefinition): ToolDefinition => ({
+      ...tool,
+      execute: async (...args: Parameters<ToolDefinition["execute"]>) => {
+        try {
+          return await tool.execute(...args);
+        } catch (error) {
+          if (error instanceof SignedOutError) {
+            signedOut = error;
+            if (!readLedger(paths.ledger).events.some((event) => event.type === "shift_finished" && event.status === "signed-out" && event.seq > startedSeq)) {
+              ledger.append({ type: "shift_finished", status: "signed-out" });
+            }
+          }
+          throw error;
+        }
+      },
+    });
+    const trackedFileTool: ToolDefinition = stopOnSignedOut({
       ...fileTool,
       execute: async (...args: Parameters<ToolDefinition["execute"]>) => {
         const slug = (args[0] as { slug?: string } | undefined)?.slug;
@@ -247,8 +295,8 @@ export async function runNight(options: ShiftCommandOptions): Promise<ShiftComma
           state.file = undefined;
         }
       },
-    };
-    const reportTool = withEndOfNightRetry(
+    });
+    const reportTool = stopOnSignedOut(withEndOfNightRetry(
       createReportTool(
         night,
         paths,
@@ -258,15 +306,26 @@ export async function runNight(options: ShiftCommandOptions): Promise<ShiftComma
         () => measureAccepted({ exec, targetPath: config.targetPath, plan, ledger }),
       ),
       guard,
-    );
+    ));
     if (trackedFileTool.name !== FILE_TOOL_NAME) {
       throw new Error(`Unexpected file tool name ${trackedFileTool.name}`);
     }
-    const result = await runShift({ plan, paths, ledger, fileTool: trackedFileTool, reportTool });
+    let result: Awaited<ReturnType<typeof runShift>>;
+    try {
+      result = await runShift({ plan, paths, ledger, fileTool: trackedFileTool, reportTool, signedOut: () => signedOut !== undefined });
+    } catch (error) {
+      if (signedOut === undefined) {
+        throw error;
+      }
+      result = { mode: "started", status: "signed-out" };
+    }
     // A capped or failed night still gets a report that agrees with its final ledger line.
     if (result.mode !== "already-finished") {
       await measureAccepted({ exec, targetPath: config.targetPath, plan, ledger });
       writeMorningReport(night, paths);
+    }
+    if (result.status === "signed-out") {
+      return finishSignedOut();
     }
     return {
       night,

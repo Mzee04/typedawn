@@ -35,6 +35,11 @@ Tirion (by Sonar) is the main tool and writes TypeDawn's code. Claude Code (by A
 - `npm test`
 - `npm run check:identity`
 
+## Try it
+
+- `npm run demo:kill` is the kill test: it builds a tiny fixture repo, runs a shift with the fake converter, kills it with `SIGKILL` while the second file is in flight, recovers, finishes the night and prints a checklist read from the ledger. It needs no network, keys or Tirion, takes about a minute, and exits non-zero if any item fails. On Linux the `caffeinate` step is skipped.
+- `node src/cli.ts check-run --night <id>` scans a night's folder for secrets and encrypted stores before it is committed.
+
 ## License
 
 MIT

@@ -9,6 +9,9 @@
     "typecheck": "tsc --noEmit",
     "survey": "node src/cli.ts survey",
     "check:identity": "node scripts/check-identity.ts",
+    "demo:kill": "node src/cli.ts demo kill-test",
+    "ci:replay": "node scripts/ci-replay.ts",
+    "record:replay": "node scripts/record-replay.ts",
     "test": "vitest run --coverage"
   },
   "devDependencies": {

@@ -280,9 +280,43 @@ function hasSpend(paths: RunPaths, sessionId: string, attempt: number): boolean 
 }
 
 /** Tirion's provider login is found through the user name; without USER and LOGNAME it says "This Claude plan is unavailable". */
-function loginEnv(): Record<string, string> {
+export function loginEnv(): Record<string, string> {
   const user = process.env["USER"] ?? process.env["LOGNAME"] ?? userInfo().username;
   return { USER: user, LOGNAME: user };
+}
+
+const SIGNED_OUT = /isn't signed in|not signed in|OAuth session expired|claude auth login/i;
+
+/** True when Tirion's output says the provider sign-in is gone: waiting does not help, a person must sign in. */
+export function isSignedOut(text: string): boolean {
+  return SIGNED_OUT.test(text);
+}
+
+/** Thrown by `runTirion` when the sign-in expired: the file is not parked, the shift stops. */
+export class SignedOutError extends Error {
+  readonly detail: string;
+  constructor(detail: string) {
+    super(`The provider sign-in expired: ${detail}`);
+    this.name = "SignedOutError";
+    this.detail = detail;
+  }
+}
+
+export const SIGN_IN_FIX = "Sign in again with `claude auth login`, then run the same night again: `node src/cli.ts shift --night <id>`.";
+
+/** One cheap question on a fresh session before the first file; `ok:false` means the sign-in is gone. */
+export async function checkSignedIn(config: ShiftConfig, cwd: string, run: typeof exec = exec): Promise<{ ok: boolean; detail: string }> {
+  const home = process.env["HOME"] ?? homedir();
+  const result = await run(
+    config.tirionBin,
+    ["-C", cwd, "--prompt", PROBE_PROMPT, "--access", "manual", "--prompt-permission-mode", "fail-on-ask", "--deny-tool", "*", "--timeout", "60", "--format", "result-json"],
+    { cwd, timeoutMs: 120_000, env: { ...TRUST_ENV, HOME: home, ...loginEnv() } },
+  );
+  const text = `${result.stderr}\n${result.stdout}`;
+  if (isSignedOut(text)) {
+    return { ok: false, detail: errorDetail(result.stderr) || text.trim().slice(0, 300) };
+  }
+  return { ok: true, detail: "signed in" };
 }
 
 const realSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -397,6 +431,9 @@ export async function runTirion(options: TirionRunOptions): Promise<TirionResult
         exitStatus: exitCode,
       });
       recordSpend(options, sessionId ?? "unknown", attempt, parsed);
+      if (exitCode !== 0 && isSignedOut(`${stderr}\n${stdout}`)) {
+        throw new SignedOutError(errorDetail(stderr) || tail(stderr, 2) || "isn't signed in");
+      }
       const status = parsed?.status ?? null;
       const park = (reason: ParkReason, detail: string): TirionResult => ({
         ok: false,
@@ -551,6 +588,9 @@ export async function probeTirion(options: ProbeOptions): Promise<ProbeResult> {
     ).length;
     const spend = recordSpend(options, options.sessionId, PROBE_ATTEMPT_BASE + probes, parsed);
     const ok = exitCode === 0 && parsed?.status === "completed";
+    if (!ok && isSignedOut(`${stderr}\n${stdout}`)) {
+      throw new SignedOutError(errorDetail(stderr) || tail(stderr, 2) || "isn't signed in");
+    }
     return {
       ok,
       detail: ok ? "answered" : `exit ${exitCode}: ${errorDetail(stderr) || tail(stderr, 2) || "no answer"}`,

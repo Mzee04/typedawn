@@ -18,3 +18,5 @@ jobs:
       - run: npm run typecheck
       - run: npm run check:identity
       - run: npm test
+      - run: npm run demo:kill
+      - run: npm run ci:replay

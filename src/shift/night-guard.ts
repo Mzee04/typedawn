@@ -4,7 +4,7 @@ import { probeTirion, type ProbeResult } from "../converter/tirion.ts";
 import { typedPath } from "../converter/worktree.ts";
 import type { Verdict } from "../handoff/mailbox.ts";
 import type { Ledger, LedgerEvent } from "../ledger.ts";
-import { readLedger } from "../ledger.ts";
+import { endOfNight, readLedger } from "../ledger.ts";
 import { workPaths, type RunPaths } from "../paths.ts";
 import type { Plan, PlanFile } from "../plan.ts";
 import { fileAtCap, mayStartFile } from "../spend.ts";
@@ -87,7 +87,7 @@ export function createNightGuard(options: NightGuardOptions): NightGuard {
   const sleep = options.sleep ?? realSleep;
   const now = options.now ?? (() => new Date());
   const events = () => readLedger(paths.ledger).events;
-  const finished = () => events().find((event) => event.type === "shift_finished");
+  const finished = () => endOfNight(events());
   const fileFor = (key: string) => plan.files.find((file) => typedPath(file.path) === key);
   const lastSession = (slug: string): string | null =>
     [...(readAudit(paths, slug)?.attempts ?? [])].reverse().find((attempt) => attempt.sessionId !== null)?.sessionId ?? null;

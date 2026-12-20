@@ -46,6 +46,11 @@ export function devRunPaths(rootDir: string, night: string): RunPaths {
   return runPaths(join(rootDir, "test", ".tmp"), DEV_RUNS_DIR, assertDevNightId(night));
 }
 
+/** A real night or a `dev-` id: what a plan, a survey and every command accept. */
+export function assertRunNightId(night: string): string {
+  return isDevNight(night) ? assertDevNightId(night) : assertNightId(night);
+}
+
 export function assertNightId(night: string): string {
   const parsed = new Date(`${night}T00:00:00Z`);
   const valid = NIGHT_PATTERN.test(night) && !Number.isNaN(parsed.getTime());

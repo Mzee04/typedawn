@@ -24,7 +24,8 @@ const DEFAULT_TIMEOUT_MS = 600_000;
 
 export function cleanEnv(options: ExecOptions, source: NodeJS.ProcessEnv = process.env): Record<string, string> {
   const path = [options.nodeBin, source["PATH"]].filter((part) => part !== undefined && part !== "");
-  return { PATH: path.join(":"), HOME: source["HOME"] ?? "", ...options.env };
+  const plain = source["OMEGA_STORE_ENCRYPTION"];
+  return { PATH: path.join(":"), HOME: source["HOME"] ?? "", ...(plain === undefined ? {} : { OMEGA_STORE_ENCRYPTION: plain }), ...options.env };
 }
 
 export const exec: Exec = (command, args, options = {}) =>

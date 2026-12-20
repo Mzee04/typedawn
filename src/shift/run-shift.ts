@@ -2,7 +2,7 @@ import type { AgentWorkflowStreamEvent, ToolDefinition } from "@future-agi/omega
 import type { Ledger, ShiftStatus } from "../ledger.ts";
 import type { RunPaths } from "../paths.ts";
 import type { Plan } from "../plan.ts";
-import { readLedger } from "../ledger.ts";
+import { endOfNight, readLedger } from "../ledger.ts";
 import {
   buildShiftWorkflow,
   createCheckpointSaver,
@@ -19,6 +19,8 @@ export interface RunShiftOptions {
   reportTool: ToolDefinition;
   /** Replaces the checkpoint saver (tests use a throwing one). */
   saver?: (event: AgentWorkflowStreamEvent) => void;
+  /** True once this run met an expired provider sign-in. */
+  signedOut?: () => boolean;
 }
 
 export interface RunShiftResult {
@@ -26,7 +28,7 @@ export interface RunShiftResult {
   status: ShiftStatus | null;
 }
 
-const STATUSES: readonly string[] = ["done", "capped", "failed", "provider-down"];
+const STATUSES: readonly string[] = ["done", "capped", "failed", "provider-down", "signed-out"];
 
 function reportedStatus(output: unknown): ShiftStatus {
   const status = typeof output === "object" && output !== null ? (output as Record<string, unknown>)["status"] : undefined;
@@ -41,7 +43,7 @@ function slugs(nodeIds: readonly string[]): string[] {
 
 export async function runShift(options: RunShiftOptions): Promise<RunShiftResult> {
   const { plan, paths, ledger } = options;
-  const finished = readLedger(paths.ledger).events.find((event) => event.type === "shift_finished");
+  const finished = endOfNight(readLedger(paths.ledger).events);
   const saved = readSavedCheckpoint(paths);
   // The file step may write `shift_finished` (capped, provider-down) before the report runs; a kill in between
   // must still resume into the report, so only a finished checkpoint (or none) means the night is over.
@@ -77,9 +79,13 @@ export async function runShift(options: RunShiftOptions): Promise<RunShiftResult
     );
   }
   // A status the file step already wrote (capped, provider-down) stands; the report step still ran.
-  const early = readLedger(paths.ledger).events.find((event) => event.type === "shift_finished");
-  if (early !== undefined && early.type === "shift_finished") {
+  const early = endOfNight(readLedger(paths.ledger).events);
+  if (early !== undefined) {
     return { mode: saved === undefined ? "started" : "resumed", status: early.status };
+  }
+  // The provider sign-in expired during this run: `signed-out` is already in the ledger and the file stays not done.
+  if (output.status !== "succeeded" && options.signedOut?.() === true) {
+    return { mode: saved === undefined ? "started" : "resumed", status: "signed-out" };
   }
   const status = output.status === "succeeded" ? reportedStatus(output.output) : "failed";
   ledger.append({ type: "shift_finished", status });
