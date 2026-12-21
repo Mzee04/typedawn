@@ -28,6 +28,10 @@ export interface PlanFile {
   order: number;
 }
 
+export type SkippedFile =
+  | { path: string; reason: "open-pr"; pr: string }
+  | { path: string; reason: "already-typed"; night: string };
+
 export interface Plan {
   version: 1;
   night: string;
@@ -46,7 +50,7 @@ export interface Plan {
     sonar: { issues: number } | null;
     toolchain: Toolchain;
   };
-  skipped: { path: string; reason: "open-pr"; pr: string }[];
+  skipped: SkippedFile[];
   files: PlanFile[];
 }
 
@@ -141,11 +145,14 @@ export function validatePlan(raw: unknown): Plan {
   }
   const target = getObject(raw, "target");
   const caps = getObject(raw, "caps");
-  const skipped = mapObjects(raw, "skipped", "", (item, where) => ({
-    path: getNonEmptyString(item, "path", where),
-    reason: getOneOf(item, "reason", ["open-pr"], where),
-    pr: getString(item, "pr", where),
-  }));
+  const skipped = mapObjects(raw, "skipped", "", (item, where): SkippedFile => {
+    const path = getNonEmptyString(item, "path", where);
+    const reason = getOneOf(item, "reason", ["open-pr", "already-typed"], where);
+    if (reason === "already-typed") {
+      return { path, reason, night: getNonEmptyString(item, "night", where) };
+    }
+    return { path, reason, pr: getString(item, "pr", where) };
+  });
   const files = mapObjects(raw, "files", "", readFile);
   assertFileOrder(files);
   const plan: Plan = {

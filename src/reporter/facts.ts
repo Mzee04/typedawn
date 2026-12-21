@@ -106,6 +106,8 @@ export interface Facts {
     wallMs: number;
     workMs: number;
     waitMs: number;
+    /** Total machine sleep / wall-clock suspend time recorded via `host_slept`. */
+    sleepMs: number;
     quotaWaitMs: number;
     providerWaitMs: number;
     providerRetryMs: number;
@@ -128,7 +130,7 @@ export interface Facts {
     perFile: { file: string; spend: NightSpend }[];
     seqs: number[];
   };
-  shift: { status: ShiftStatus | "unfinished"; seqs: number[] };
+  shift: { status: ShiftStatus | "unfinished"; detail: string | null; seqs: number[] };
 }
 
 export interface FactsInput {
@@ -199,7 +201,19 @@ function buildFile(file: PlanFile, events: readonly LedgerEvent[], audit: FileAu
         .filter((event) => event.seq > start.seq && event.seq < terminal.seq)
         .reduce((sum, event) => sum + (event.type === "provider_retry" ? event.waitMs : 0), 0) +
         quotaWaitSpans(mine).filter((span) => span.seq > start.seq && span.seq < terminal.seq).reduce((sum, span) => sum + span.waitMs, 0);
-      workMs = Math.max(0, ms(start.ts, terminal.ts) - waited);
+      // Exclude machine sleep that happened outside waits (wait durations already include sleep inside them).
+      const nonWaitSleep = events
+        .filter(
+          (event): event is Of<"host_slept"> =>
+            event.type === "host_slept" &&
+            event.seq > start.seq &&
+            event.seq < terminal.seq &&
+            event.during !== "quota_wait" &&
+            event.during !== "provider_retry" &&
+            event.during !== "provider_wait",
+        )
+        .reduce((sum, event) => sum + event.gapMs, 0);
+      workMs = Math.max(0, ms(start.ts, terminal.ts) - waited - nonWaitSleep);
     }
   }
   const spends = uniqueSpends(events).filter((event) => event.file === to);
@@ -289,6 +303,7 @@ export function buildFacts(input: FactsInput): Facts {
   const quotaMs = sum(quota);
   const providerMs = sum(providerWaits.filter((event) => event.phase === "probe"));
   const retryMs = sum(providerRetries);
+  const sleepMs = hostSlept.reduce((total, event) => total + event.gapMs, 0);
   const redone = [
     ...new Set(
       [...killed.map((event) => event.file), ...resumed.map((event) => event.redo)]
@@ -357,6 +372,7 @@ export function buildFacts(input: FactsInput): Facts {
       wallMs: first === undefined || last === undefined ? 0 : ms(first.ts, last.ts),
       workMs: files.reduce((total, file) => total + (file.workMs ?? 0), 0),
       waitMs: quotaMs + providerMs + retryMs,
+      sleepMs,
       quotaWaitMs: quotaMs,
       providerWaitMs: providerMs,
       providerRetryMs: retryMs,
@@ -401,6 +417,7 @@ export function buildFacts(input: FactsInput): Facts {
     },
     shift: {
       status: end?.status ?? input.status ?? "unfinished",
+      detail: end?.detail ?? null,
       seqs: finished.map((event) => event.seq),
     },
   };

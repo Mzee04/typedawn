@@ -1,4 +1,4 @@
-import type { AgentWorkflowStreamEvent, ToolDefinition } from "@future-agi/omega-core";
+import type { AgentWorkflowRunOutput, AgentWorkflowStreamEvent, ToolDefinition } from "@future-agi/omega-core";
 import type { Ledger, ShiftStatus } from "../ledger.ts";
 import type { RunPaths } from "../paths.ts";
 import type { Plan } from "../plan.ts";
@@ -9,6 +9,7 @@ import {
   createShiftRunner,
   createShiftRuntime,
   readSavedCheckpoint,
+  shiftMaxSupersteps,
 } from "./workflow.ts";
 
 export interface RunShiftOptions {
@@ -21,11 +22,14 @@ export interface RunShiftOptions {
   saver?: (event: AgentWorkflowStreamEvent) => void;
   /** True once this run met an expired provider sign-in. */
   signedOut?: () => boolean;
+  /** Override Omega's superstep cap (default: scales with plan size via `shiftMaxSupersteps`). */
+  maxSupersteps?: number;
 }
 
 export interface RunShiftResult {
   mode: "started" | "resumed" | "already-finished";
   status: ShiftStatus | null;
+  detail?: string;
 }
 
 const STATUSES: readonly string[] = ["done", "capped", "failed", "provider-down", "signed-out"];
@@ -33,6 +37,30 @@ const STATUSES: readonly string[] = ["done", "capped", "failed", "provider-down"
 function reportedStatus(output: unknown): ShiftStatus {
   const status = typeof output === "object" && output !== null ? (output as Record<string, unknown>)["status"] : undefined;
   return typeof status === "string" && STATUSES.includes(status) ? (status as ShiftStatus) : "failed";
+}
+
+/** Extracts a concise, real failure reason from a non-succeeded Omega workflow output. */
+export function failureDetail(output: AgentWorkflowRunOutput): string {
+  if (output.stopReason?.message) {
+    return output.stopReason.message;
+  }
+  const failedStep = [...output.steps].reverse().find((step) => step.status === "failed" && step.error !== undefined);
+  if (failedStep?.error !== undefined) {
+    return `step ${failedStep.nodeId}: ${failedStep.error}`;
+  }
+  if (output.statusReason !== undefined && output.statusReason !== "") {
+    return output.statusReason;
+  }
+  if (typeof output.output === "string" && output.output.trim() !== "") {
+    return output.output.trim().slice(0, 300);
+  }
+  if (typeof output.output === "object" && output.output !== null && !Array.isArray(output.output)) {
+    const err = (output.output as Record<string, unknown>)["error"];
+    if (typeof err === "string" && err.trim() !== "") {
+      return err.trim().slice(0, 300);
+    }
+  }
+  return `workflow ended with status ${output.status}`;
 }
 
 const FILE_PREFIX = "file:";
@@ -57,7 +85,8 @@ export async function runShift(options: RunShiftOptions): Promise<RunShiftResult
   }
   const runtime = createShiftRuntime({ fileTool: options.fileTool, reportTool: options.reportTool });
   const onEvent = options.saver ?? createCheckpointSaver(paths, plan.planHash);
-  const runner = createShiftRunner(runtime, onEvent, paths, plan.night);
+  const maxSupersteps = options.maxSupersteps ?? shiftMaxSupersteps(plan.files.length);
+  const runner = createShiftRunner(runtime, onEvent, paths, plan.night, { maxSupersteps });
   const workflow = buildShiftWorkflow(plan);
   let output;
   if (saved === undefined) {
@@ -88,6 +117,7 @@ export async function runShift(options: RunShiftOptions): Promise<RunShiftResult
     return { mode: saved === undefined ? "started" : "resumed", status: "signed-out" };
   }
   const status = output.status === "succeeded" ? reportedStatus(output.output) : "failed";
-  ledger.append({ type: "shift_finished", status });
-  return { mode: saved === undefined ? "started" : "resumed", status };
+  const detail = status === "failed" ? failureDetail(output) : undefined;
+  ledger.append({ type: "shift_finished", status, ...(detail === undefined ? {} : { detail }) });
+  return { mode: saved === undefined ? "started" : "resumed", status, ...(detail === undefined ? {} : { detail }) };
 }

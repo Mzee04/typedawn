@@ -9,7 +9,7 @@ import { join } from "node:path";
 import type { ShiftConfig } from "../config.ts";
 import type { Ledger, ParkReason } from "../ledger.ts";
 import { quotaWaitSpans, readLedger } from "../ledger.ts";
-import { realStepSleep, waitWallClock } from "../wall-clock.ts";
+import { realStepSleep, waitWallClock, watchHostSleep } from "../wall-clock.ts";
 import { exec } from "../exec.ts";
 import type { RunPaths } from "../paths.ts";
 import { INSTRUCTION } from "./prompt.ts";
@@ -372,6 +372,7 @@ export async function runTirion(options: TirionRunOptions): Promise<TirionResult
   });
   let sessionId = options.sessionId ?? null;
   let providerRetries = 0;
+  let sleepTimeoutRetries = 0;
   try {
     for (;;) {
       const resumed = sessionId !== null;
@@ -424,6 +425,7 @@ export async function runTirion(options: TirionRunOptions): Promise<TirionResult
         env: { ...TRUST_ENV, HOME: home, ...loginEnv(), ...options.env },
         timeoutMs: config.fileTimeoutMs + (options.graceMs ?? TIMEOUT_GRACE_MS),
       });
+      const sleepWatch = watchHostSleep({ now });
       const started = await supervisor.start({
         task: options.taskText,
         stdin: options.taskText,
@@ -439,6 +441,10 @@ export async function runTirion(options: TirionRunOptions): Promise<TirionResult
         record = await supervisor.wait(subagentSessionId);
       } catch (error) {
         waitError = error instanceof Error ? error.message : String(error);
+      }
+      const runSleeps = sleepWatch.stop();
+      for (const gap of runSleeps) {
+        ledger.append({ type: "host_slept", file, from: gap.from, to: gap.to, gapMs: gap.overMs, during: "tirion" });
       }
       const result = record?.result;
       const stdout = result?.stdout ?? "";
@@ -499,7 +505,17 @@ export async function runTirion(options: TirionRunOptions): Promise<TirionResult
         return park("permission-refused", `permission: ${refusal.tool}, ${refusal.target}`);
       }
       if (result?.timedOut === true || record?.status === "timed_out" || exitCode === 143) {
-        return park("tirion-timeout", `Tirion timed out after ${timeoutSecs}s`);
+        if (runSleeps.length > 0 && sleepTimeoutRetries < 1) {
+          sleepTimeoutRetries += 1;
+          ledger.append({ type: "retry", file, attempt, resumeSession: sessionId });
+          continue;
+        }
+        return park(
+          "tirion-timeout",
+          sleepTimeoutRetries > 0
+            ? `Tirion timed out after ${timeoutSecs}s (even after retrying once following host sleep)`
+            : `Tirion timed out after ${timeoutSecs}s`,
+        );
       }
       if (exitCode === 75 || /provider stream failed/i.test(stderr)) {
         providerRetries += 1;

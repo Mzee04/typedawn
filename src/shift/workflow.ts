@@ -21,6 +21,13 @@ import type { Plan } from "../plan.ts";
 import type { RunPaths } from "../paths.ts";
 
 export const FILE_TOOL_NAME = "typedawn_file";
+export const DEFAULT_MAX_SUPERSTEPS = 64;
+const SUPERSTEP_HEADROOM = 16;
+
+/** Scales Omega's superstep cap with plan size so large nights never hit the 64-step default. */
+export function shiftMaxSupersteps(fileCount: number): number {
+  return Math.max(DEFAULT_MAX_SUPERSTEPS, fileCount + SUPERSTEP_HEADROOM);
+}
 export const REPORT_TOOL_NAME = "typedawn_report";
 
 export interface ShiftTools {
@@ -148,12 +155,22 @@ export function createCheckpointSaver(
  * Omega 1.5.0 refuses the resume ("external effect is indeterminate"). Without a journal it re-runs
  * but warns.
  */
+export interface ShiftRunnerOptions {
+  maxSupersteps?: number;
+}
+
 export function createShiftRunner(
   runtime: OmegaRuntime,
   onEvent: (event: AgentWorkflowStreamEvent) => void,
   paths: RunPaths,
   night: string,
+  options: ShiftRunnerOptions = {},
 ): AgentWorkflowRunner {
   const journal = { store: new FileOmegaDurableTaskJournalStore(paths.toolJournal), runId: `typedawn-shift:${night}` };
-  return new AgentWorkflowRunner({ runtime, onEvent, journal });
+  return new AgentWorkflowRunner({
+    runtime,
+    onEvent,
+    journal,
+    ...(options.maxSupersteps === undefined ? {} : { maxSupersteps: options.maxSupersteps }),
+  });
 }

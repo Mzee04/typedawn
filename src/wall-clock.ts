@@ -59,3 +59,66 @@ export async function waitWallClock(ms: number, options: WallClockWaitOptions = 
     hostSleeps,
   };
 }
+
+export interface HostSleepWatcher {
+  /** Stops the watcher and returns every sleep gap detected since it started (including one caught right at stop). */
+  stop(): HostSleep[];
+}
+
+export interface WatchHostSleepOptions {
+  now?: () => Date;
+  stepMs?: number;
+}
+
+/**
+ * Watches the wall clock while long work (such as a Tirion subprocess) runs. Every `stepMs` it checks whether the
+ * wall clock jumped more than `HOST_SLEPT_OVER_MS` past what was asked; `stop()` checks once more so a wake-then-exit
+ * race cannot hide a sleep gap.
+ */
+export function watchHostSleep(options: WatchHostSleepOptions = {}): HostSleepWatcher {
+  const now = options.now ?? (() => new Date());
+  const stepMs = options.stepMs ?? WAIT_STEP_MS;
+  const hostSleeps: HostSleep[] = [];
+  let last = now().getTime();
+  let stopped = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const check = () => {
+    const at = now().getTime();
+    const overMs = at - last - stepMs;
+    if (overMs > HOST_SLEPT_OVER_MS) {
+      hostSleeps.push({ from: new Date(last).toISOString(), to: new Date(at).toISOString(), overMs });
+    }
+    last = Math.max(at, last);
+  };
+
+  const schedule = () => {
+    if (stopped) {
+      return;
+    }
+    timer = setTimeout(() => {
+      if (stopped) {
+        return;
+      }
+      check();
+      schedule();
+    }, stepMs);
+    timer.unref?.();
+  };
+
+  schedule();
+
+  return {
+    stop(): HostSleep[] {
+      if (!stopped) {
+        stopped = true;
+        if (timer !== undefined) {
+          clearTimeout(timer);
+          timer = undefined;
+        }
+        check();
+      }
+      return [...hostSleeps];
+    },
+  };
+}

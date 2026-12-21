@@ -217,8 +217,8 @@ export function createNightGuard(options: NightGuardOptions): NightGuard {
       }
       // A provider-parked file resumes its session; a permission-refused one gets a fresh session.
       const sessionId = reason === "provider-unavailable" ? lastSession(file.slug) : null;
-      const end = seen.find((event) => event.type === "shift_finished");
-      if ((reason === "provider-unavailable" && sessionId === null) || (end?.type === "shift_finished" && end.status === "provider-down")) {
+      const providerDown = seen.some((event) => event.type === "shift_finished" && event.status === "provider-down");
+      if ((reason === "provider-unavailable" && sessionId === null) || providerDown) {
         continue;
       }
       if (!mayStartFile(seen, config).start || fileAtCap(seen, config, to)) {

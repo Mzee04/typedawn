@@ -59,7 +59,7 @@ interface Payloads {
   quota_wait: { attempt: number; until: string; waitMs: number };
   quota_wait_end: { attempt: number; plannedMs: number; waitMs: number };
   /** A wait step took far longer than asked: the machine slept between `from` and `to`. `during` names the wait. */
-  host_slept: { from: string; to: string; gapMs: number; during: "quota_wait" | "provider_retry" | "provider_wait" };
+  host_slept: { from: string; to: string; gapMs: number; during: "quota_wait" | "provider_retry" | "provider_wait" | "tirion" | "shift" };
   /**
    * The shift paused after three `provider-unavailable` parks in a row. `start` opens the wait; each `probe` is one
    * resume of the last parked file's session after sleeping `waitMs` (`ok` is its result); `recovered` closes it.
@@ -67,7 +67,7 @@ interface Payloads {
   provider_wait: { phase: "start" | "probe" | "recovered"; sessionId: string | null; ok: boolean | null; waitMs: number; detail: string };
   /** One run of the shift process: `caffeinate` says whether the machine is held awake for it. */
   shift_started: { pid: number; runId: string; resumed: boolean; fakeConverter: boolean; caffeinate: "held" | "unavailable" | "off" };
-  shift_finished: { status: ShiftStatus };
+  shift_finished: { status: ShiftStatus; detail?: string };
   check_skipped: { check: CheckName; reason: string };
 }
 
@@ -167,9 +167,12 @@ export function readLedger(path: string): LedgerRead {
 
 type Finished = Extract<LedgerEvent, { type: "shift_finished" }>;
 
-/** The `shift_finished` that ends a night. `signed-out` does not: the same night is run again after signing in. */
+/** The `shift_finished` that ends a night. `signed-out` and `failed` do not: the same night can be resumed. */
 export function endOfNight(events: readonly LedgerEvent[]): Finished | undefined {
-  return events.find((event): event is Finished => event.type === "shift_finished" && event.status !== "signed-out");
+  return events.find(
+    (event): event is Finished =>
+      event.type === "shift_finished" && event.status !== "signed-out" && event.status !== "failed",
+  );
 }
 
 export interface LedgerOptions {

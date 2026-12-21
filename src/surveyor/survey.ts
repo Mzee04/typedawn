@@ -1,5 +1,5 @@
-import { posix } from "node:path";
-import { join } from "node:path";
+import { dirname, join, posix } from "node:path";
+import { typedPath } from "../converter/worktree.ts";
 import type { ShiftConfig } from "../config.ts";
 import type { Exec } from "../exec.ts";
 import { Ledger } from "../ledger.ts";
@@ -10,6 +10,7 @@ import { collectBaselines } from "./baselines.ts";
 import { listSourceFiles } from "./files.ts";
 import { scanImports, type ImportWarning } from "./imports.ts";
 import { listOpenPrFiles } from "./open-prs.ts";
+import { listPriorAcceptedFiles } from "./prior-nights.ts";
 
 export interface SurveyOptions {
   config: ShiftConfig;
@@ -65,16 +66,22 @@ export async function survey(options: SurveyOptions): Promise<SurveyResult> {
   const sha = await headSha(exec, config.targetPath);
   const files = await listSourceFiles(exec, config.targetPath, config);
   const openPrs = await listOpenPrFiles(exec, [config.fork, config.upstream], config.targetPath);
+  const priorAccepted = listPriorAcceptedFiles(dirname(paths.nightDir), night, config.fork);
 
   const skipped: Plan["skipped"] = [];
   const planned: string[] = [];
   for (const path of files.candidates) {
     const pr = openPrs.get(path);
-    if (pr === undefined) {
-      planned.push(path);
-    } else {
+    if (pr !== undefined) {
       skipped.push({ path, reason: "open-pr", pr });
+      continue;
     }
+    const priorNight = priorAccepted.get(typedPath(path));
+    if (priorNight !== undefined) {
+      skipped.push({ path, reason: "already-typed", night: priorNight });
+      continue;
+    }
+    planned.push(path);
   }
 
   const scan = scanImports(config.targetPath, planned, files.tracked);

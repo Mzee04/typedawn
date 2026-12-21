@@ -132,7 +132,8 @@ export function formatMorningReport(night: string, facts: Facts, groups: readonl
   const at = (iso: string | null) => localTime(iso, reportOptions.timeZone, facts.time.firstTs);
   const s = facts.spend;
   const t = facts.time;
-  const lines: string[] = [`# TypeDawn morning report ${night}`, "", `Shift status: ${facts.shift.status}`, ""];
+  const statusSuffix = facts.shift.detail !== null ? ` (${facts.shift.detail})` : "";
+  const lines: string[] = [`# TypeDawn morning report ${night}`, "", `Shift status: ${facts.shift.status}${statusSuffix}`, ""];
   if (facts.shift.status === "signed-out") {
     lines.push(
       "## The provider sign-in expired",
@@ -192,16 +193,16 @@ export function formatMorningReport(night: string, facts: Facts, groups: readonl
   const timeline = [
     ...t.killed.map((k) => ({ seq: k.seq, text: `${at(k.ts)}: killed by ${k.signal} during ${k.phase}${k.file === null ? "" : ` on \`${k.file}\``}` })),
     ...t.resumed.map((r) => ({ seq: r.seq, text: `${at(r.ts)}: resumed with ${plural(r.completed, "file")} done${r.redo === null ? "" : `, redoing \`${r.redo}\``}` })),
-    ...t.hostSlept.map((h) => ({ seq: h.seq, text: `${at(h.ts)}: the Mac slept from ${at(h.from)} to ${at(h.to)} (${duration(h.gapMs)} past the wait step, during ${h.during.replace("_", " ")})` })),
+    ...t.hostSlept.map((h) => ({ seq: h.seq, text: `${at(h.ts)}: the host slept from ${at(h.from)} to ${at(h.to)} (${duration(h.gapMs)} suspended, during ${h.during.replace("_", " ")})` })),
     ...t.waits.map((w) => ({ seq: w.seq, text: `${at(w.ts)}: ${w.kind} wait, ${duration(w.waitMs)} (${w.detail})` })),
   ].sort((a, b) => a.seq - b.seq);
   lines.push(...timeline.map((event) => `- ${event.text}.`));
-  lines.push(`- Finish: ${t.lastTs === null ? "no events" : at(t.lastTs)} (${facts.shift.status}).`);
+  lines.push(`- Finish: ${t.lastTs === null ? "no events" : at(t.lastTs)} (${facts.shift.status}${facts.shift.detail !== null ? `: ${facts.shift.detail}` : ""}).`);
   if (t.redone.length > 0) {
     lines.push(`- Redone after a kill: ${t.redone.map((f) => `\`${f}\``).join(", ")}.`);
   }
   lines.push(
-    `- Wall time ${duration(t.wallMs)}: working ${duration(t.workMs)}, waiting ${duration(t.waitMs)} (quota ${duration(t.quotaWaitMs)}, provider ${duration(t.providerWaitMs)}, provider retries ${duration(t.providerRetryMs)}).`,
+    `- Wall time ${duration(t.wallMs)}: working ${duration(t.workMs)}, waiting ${duration(t.waitMs)} (quota ${duration(t.quotaWaitMs)}, provider ${duration(t.providerWaitMs)}, provider retries ${duration(t.providerRetryMs)})${t.sleepMs > 0 ? `, sleeping ${duration(t.sleepMs)}` : ""}.`,
     "",
     "## Numbers",
     "",
