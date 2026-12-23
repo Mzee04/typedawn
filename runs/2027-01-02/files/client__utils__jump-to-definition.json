@@ -1,0 +1,40 @@
+{
+  "slug": "client__utils__jump-to-definition",
+  "path": "client/utils/jump-to-definition.js",
+  "to": "client/utils/jump-to-definition.ts",
+  "state": "accepted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_7452e08795430325",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:pass",
+        "sonar:skipped(no-sonar-token)"
+      ],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "accepted"
+    }
+  ],
+  "verdict": "accepted",
+  "parkReason": null,
+  "commit": "05403ca0f5a44ba57a61134d6202cc16b5e23810",
+  "summary": "accepted client/utils/jump-to-definition.ts after 1 attempt(s)",
+  "evidenceSeqs": [
+    606,
+    607,
+    608,
+    609,
+    610,
+    611,
+    612
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T15:38:03.082Z",
+  "finishedAt": "2026-12-23T15:40:12.690Z"
+}

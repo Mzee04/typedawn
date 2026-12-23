@@ -1,0 +1,57 @@
+{
+  "slug": "client__modules__IDE__components__TextArea",
+  "path": "client/modules/IDE/components/TextArea.jsx",
+  "to": "client/modules/IDE/components/TextArea.tsx",
+  "state": "accepted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_e2b8f2f7beaea62a",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -13,7 +13,7 @@\n   top: 0.5rem;\n   right: 0.5rem;\n `;\n-export default function TextArea({ src, className }) {\n+export function TextArea({ src, className }) {\n   const { t } = useTranslation();\n   const dispatch = useDispatch();\n   const copyTextToClipboard = async () => {",
+        "Syntax trees differ at node 58: original has DefaultKeyword (line 16), typed file with types stripped has Identifier:TextArea (line 16)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_e2b8f2f7beaea62a",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:pass",
+        "sonar:skipped(no-sonar-token)"
+      ],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "accepted"
+    }
+  ],
+  "verdict": "accepted",
+  "parkReason": null,
+  "commit": "7496769035c7625d4600296ce933eed947ab9b66",
+  "summary": "accepted client/modules/IDE/components/TextArea.tsx after 2 attempt(s)",
+  "evidenceSeqs": [
+    176,
+    177,
+    178,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T09:26:42.862Z",
+  "finishedAt": "2026-12-23T09:29:58.474Z"
+}

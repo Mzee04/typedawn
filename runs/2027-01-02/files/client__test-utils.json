@@ -1,0 +1,73 @@
+{
+  "slug": "client__test-utils",
+  "path": "client/test-utils.js",
+  "to": "client/test-utils.ts",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_56959adf03683516",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -1,73 +1,82 @@\n-import { render } from '@testing-library/react';\n-import React, { useMemo } from 'react';\n-import PropTypes from 'prop-types';\n-import { Provider } from 'react-redux';\n-import { Router } from 'react-router-dom';\n-import { createMemoryHistory } from 'history';\n-import { I18nextProvider } from 'react-i18next';\n-import { ThemeProvider as StyledThemeProvider } from 'styled-components';\n-import { Context as ResponsiveContext } from 'react-responsive';\n-import i18n from './i18n-test';\n-import { ThemeProvider } from './modules/App/components/ThemeProvider';\n-import { setupStore } from './store';\n-import theme, { Theme } from './theme';\n-export const history = createMemoryHistory();\n-export * from '@testing-library/react';\n-const ResponsiveProvider = ({ children, mobile, deviceWidth }) => {\n-  const width = deviceWidth ?? (mobile ? 400 : 1000);\n-  const value = useMemo(() => ({ width }), [width]);\n-  return (\n-    <ResponsiveContext.Provider value={value}>\n-      {children}\n-    </ResponsiveContext.Provider>\n-  );\n-};\n-ResponsiveProvider.propTypes = {\n-  children: PropTypes.element.isRequired,\n-  mobile: PropTypes.bool,\n-  deviceWidth: PropTypes.number\n-};\n-ResponsiveProvider.defaultProps = {\n+import { render, RenderOptions, RenderResult } from '@testing-library/react';\n+import React, { useMemo, ReactElement, ReactNode } from 'react';\n+import PropTypes from 'prop-types';\n+import { Provider } from 'react-redux';\n+import { Router } from 'react-router-dom';\n+import { createMemoryHistory } from 'history';\n+import { I18nextProvider } from 'react-i18next';\n+import { ThemeProvider as StyledThemeProvider } from 'styled-components';\n+import { Context as ResponsiveContext } from 'react-responsive';\n+import { Store } from 'redux';\n+import i18n from './i18n-test';\n+import { ThemeProvider } from './modules/App/components/ThemeProvider';\n+import { setupStore } from './store';\n+import theme, { Theme } from './theme';\n+export const history = createMemoryHistory();\n+export * from '@testing-library/react';\n+const ResponsiveProvider = (props) => {\n+  const { children, mobile, deviceWidth } = props;\n+  const width = deviceWidth ?? (mobile ? 400 : 1000);\n+  const value = useMemo(() => ({ width }), [width]);\n+  return React.createElement(ResponsiveContext.Provider, { value }, children);\n+};\n+ResponsiveProvider.propTypes = {\n+  children: PropTypes.element.isRequired,\n+  mobile: PropTypes.bool,\n+  deviceWidth: PropTypes.number\n+};\n+ResponsiveProvider.defaultProps = {\n+  mobile: false,\n+  deviceWidth: undefined\n     ...options\n   });\n export { customRender as render, reduxRender };",
+        "Syntax trees differ at node 7: original has StringLiteral:@testing-library/react (line 1), typed file with types stripped has ImportSpecifier (line 1)",
+        "`RenderOptions` is imported as a value from \"@testing-library/react\" but the original did not import it: import types with `import type { RenderOptions } from \"@testing-library/react\"`.",
+        "`RenderResult` is imported as a value from \"@testing-library/react\" but the original did not import it: import types with `import type { RenderResult } from \"@testing-library/react\"`.",
+        "`ReactElement` is imported as a value from \"react\" but the original did not import it: import types with `import type { ReactElement } from \"react\"`.",
+        "`ReactNode` is imported as a value from \"react\" but the original did not import it: import types with `import type { ReactNode } from \"react\"`.",
+        "`Store` is imported as a value from \"redux\" but the original did not import it: import types with `import type { Store } from \"redux\"`."
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_56959adf03683516",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -13,61 +13,69 @@\n import theme, { Theme } from './theme';\n export const history = createMemoryHistory();\n export * from '@testing-library/react';\n-const ResponsiveProvider = ({ children, mobile, deviceWidth }) => {\n-  const width = deviceWidth ?? (mobile ? 400 : 1000);\n-  const value = useMemo(() => ({ width }), [width]);\n-  return (\n-    <ResponsiveContext.Provider value={value}>\n-      {children}\n-    </ResponsiveContext.Provider>\n-  );\n-};\n-ResponsiveProvider.propTypes = {\n-  children: PropTypes.element.isRequired,\n-  mobile: PropTypes.bool,\n-  deviceWidth: PropTypes.number\n-};\n-ResponsiveProvider.defaultProps = {\n-  mobile: false,\n-  deviceWidth: undefined\n-};\n-const Providers = ({ children, ...options }) => (\n-  <StyledThemeProvider theme={{ ...theme[Theme.light] }}>\n-    <I18nextProvider i18n={i18n}>\n-      <ResponsiveProvider {...options}>\n-        <Router history={history}>{children}</Router>\n-      </ResponsiveProvider>\n-    </I18nextProvider>\n-  </StyledThemeProvider>\n-);\n-Providers.propTypes = {\n-  children: PropTypes.element.isRequired\n-};\n+const ResponsiveProvider = (props) => {\n+  const { children, mobile, deviceWidth } = props;\n+  const width = deviceWidth ?? (mobile ? 400 : 1000);\n+  const value = useMemo(() => ({ width }), [width]);\n+  return React.createElement(ResponsiveContext.Provider, { value }, children);\n+};\n+ResponsiveProvider.propTypes = {\n+  children: PropTypes.element.isRequired,\n+  mobile: PropTypes.bool,\n+  deviceWidth: PropTypes.number\n+};\n+ResponsiveProvider.defaultProps = {\n+  mobile: false,\n+  deviceWidth: undefined\n+};\n+const Providers = ({ children, ...options }) =>\n+  React.createElement(\n+    StyledThemeProvider,\n+    { theme: { ...theme[Theme.light] } },\n+    React.createElement(\n+      I18nextProvider,\n+      { i18n },\n+      React.createElement(ResponsiveProvider, {\n+        ...options,\n+        children: React.createElement(Router, { history }, children)\n+      })\n+    )\n+  );\n+Providers.propTypes = {\n+  children: PropTypes.element.isRequired\n     ...options\n   });\n export { customRender as render, reduxRender };",
+        "Syntax trees differ at node 95: original has ObjectBindingPattern (line 16), typed file with types stripped has Identifier:props (line 16)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_56959adf03683516",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -16,58 +16,65 @@\n const ResponsiveProvider = ({ children, mobile, deviceWidth }) => {\n   const width = deviceWidth ?? (mobile ? 400 : 1000);\n   const value = useMemo(() => ({ width }), [width]);\n-  return (\n-    <ResponsiveContext.Provider value={value}>\n-      {children}\n-    </ResponsiveContext.Provider>\n-  );\n-};\n-ResponsiveProvider.propTypes = {\n-  children: PropTypes.element.isRequired,\n-  mobile: PropTypes.bool,\n-  deviceWidth: PropTypes.number\n-};\n-ResponsiveProvider.defaultProps = {\n-  mobile: false,\n-  deviceWidth: undefined\n-};\n-const Providers = ({ children, ...options }) => (\n-  <StyledThemeProvider theme={{ ...theme[Theme.light] }}>\n-    <I18nextProvider i18n={i18n}>\n-      <ResponsiveProvider {...options}>\n-        <Router history={history}>{children}</Router>\n-      </ResponsiveProvider>\n-    </I18nextProvider>\n-  </StyledThemeProvider>\n-);\n-Providers.propTypes = {\n-  children: PropTypes.element.isRequired\n-};\n-function reduxRender(\n-  ui,\n-  { initialState, store = setupStore(initialState), ...renderOptions } = {}\n+  return React.createElement(ResponsiveContext.Provider, { value }, children);\n+};\n+ResponsiveProvider.propTypes = {\n+  children: PropTypes.element.isRequired,\n+  mobile: PropTypes.bool,\n+  deviceWidth: PropTypes.number\n+};\n+ResponsiveProvider.defaultProps = {\n+  mobile: false,\n+  deviceWidth: undefined\n+};\n+const Providers = ({ children, ...options }) =>\n+  React.createElement(\n+    StyledThemeProvider,\n+    { theme: { ...theme[Theme.light] } },\n+    React.createElement(\n+      I18nextProvider,\n+      { i18n },\n+      React.createElement(ResponsiveProvider, {\n+        ...options,\n+        children: React.createElement(Router, { history }, children)\n+      })\n+    )\n+  );\n+Providers.propTypes = {\n+  children: PropTypes.element.isRequired\n+};\n+function reduxRender(\n+  ui,\n+  { initialState, store = setupStore(initialState), ...renderOptions } = {}\n     ...options\n   });\n export { customRender as render, reduxRender };",
+        "Syntax trees differ at node 133: original has ParenthesizedExpression (line 19), typed file with types stripped has CallExpression (line 19)"
+      ],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "retry-cap",
+  "commit": null,
+  "summary": "parked (retry-cap): rejected 3 times; last rejection by types-only",
+  "evidenceSeqs": [
+    475,
+    476,
+    477,
+    480,
+    481,
+    482,
+    485,
+    486,
+    487
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T11:36:15.154Z",
+  "finishedAt": "2026-12-23T11:43:39.676Z"
+}

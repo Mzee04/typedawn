@@ -1,0 +1,40 @@
+{
+  "slug": "server__jest.setup",
+  "path": "server/jest.setup.js",
+  "to": "server/jest.setup.ts",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_cc34b14c01fb289c",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:park"
+      ],
+      "rejectedCheck": "tests",
+      "messages": [
+        "jest produced no JSON report (exit 1): ● Validation Error:\n\n  Module <rootDir>/server/jest.setup.js in the setupFilesAfterEnv option was not found.\n         <rootDir> is: /workspace/typedawn-worktrees/2027-01-02/server__jest.setup\n\n  Configuration Documentation:\n  https://jestjs.io/docs/configuration"
+      ],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "needs-human",
+  "commit": null,
+  "summary": "parked (needs-human): jest produced no JSON report (exit 1): ● Validation Error:\n\n  Module <rootDir>/server/jest.setup.js in the setupFilesAfterEnv option was not found.\n         <rootDir> is: /workspace/typedawn-worktrees/2027-01-02/server__jest.setup\n\n  Configuration Documentation:\n  https://jestjs.io/docs/configuration",
+  "evidenceSeqs": [
+    650,
+    651,
+    652,
+    653,
+    654,
+    655
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T15:54:21.199Z",
+  "finishedAt": "2026-12-23T15:55:20.811Z"
+}

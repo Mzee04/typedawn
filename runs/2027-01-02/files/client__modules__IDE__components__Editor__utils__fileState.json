@@ -1,0 +1,47 @@
+{
+  "slug": "client__modules__IDE__components__Editor__utils__fileState",
+  "path": "client/modules/IDE/components/Editor/utils/fileState.js",
+  "to": "client/modules/IDE/components/Editor/utils/fileState.ts",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_607d55b70f45e03c",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_607d55b70f45e03c",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_607d55b70f45e03c",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "permission-refused",
+  "commit": null,
+  "summary": "parked (permission-refused): permission: unknown, ; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching PermissionRequest hook can answer the request",
+  "evidenceSeqs": [
+    40,
+    44,
+    48
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T09:03:54.947Z",
+  "finishedAt": "2026-12-23T09:04:38.664Z"
+}

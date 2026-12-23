@@ -1,0 +1,57 @@
+{
+  "slug": "client__modules__IDE__reducers__collectionsListProjects",
+  "path": "client/modules/IDE/reducers/collectionsListProjects.js",
+  "to": "client/modules/IDE/reducers/collectionsListProjects.ts",
+  "state": "accepted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_e0dd75cd0bd7f0d7",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -9,15 +9,16 @@\n     hasPagination: true\n   }\n };\n-export default function collectionsListProjects(state = initialState, action) {\n-  switch (action.type) {\n-    case ActionTypes.SET_PROJECTS_FOR_COLLECTION_LIST:\n-      return {\n-        ...state,\n-        projects: action.projects.projects,\n-        metadata: action.projects.metadata\n-      };\n-    default:\n-      return state;\n-  }\n-}\n+export function collectionsListProjects(state = initialState, action) {\n+  switch (action.type) {\n+    case ActionTypes.SET_PROJECTS_FOR_COLLECTION_LIST:\n+      return {\n+        ...state,\n+        projects: action.projects.projects,\n+        metadata: action.projects.metadata\n+      };\n+    default:\n+      return state;\n+  }\n+}\n+export default collectionsListProjects;",
+        "Syntax trees differ at node 35: original has DefaultKeyword (line 12), typed file with types stripped has Identifier:collectionsListProjects (line 12)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_e0dd75cd0bd7f0d7",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:pass",
+        "sonar:skipped(no-sonar-token)"
+      ],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "accepted"
+    }
+  ],
+  "verdict": "accepted",
+  "parkReason": null,
+  "commit": "0e78a129fa1290dc916562b2bd9811ac71e3122e",
+  "summary": "accepted client/modules/IDE/reducers/collectionsListProjects.ts after 2 attempt(s)",
+  "evidenceSeqs": [
+    254,
+    255,
+    256,
+    259,
+    260,
+    261,
+    262,
+    263,
+    264,
+    265
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T10:24:35.097Z",
+  "finishedAt": "2026-12-23T10:28:30.254Z"
+}

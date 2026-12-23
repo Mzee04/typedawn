@@ -1,0 +1,61 @@
+{
+  "slug": "client__modules__IDE__utils__consoleStyles",
+  "path": "client/modules/IDE/utils/consoleStyles.js",
+  "to": "client/modules/IDE/utils/consoleStyles.ts",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_1acc724c98f60108",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_1acc724c98f60108",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -1,173 +1,176 @@\n-import warnLightUrl from '../../../images/console-warn-light.svg?byUrl';\n-import warnDarkUrl from '../../../images/console-warn-dark.svg?byUrl';\n-import warnContrastUrl from '../../../images/console-warn-contrast.svg?byUrl';\n-import errorLightUrl from '../../../images/console-error-light.svg?byUrl';\n-import errorDarkUrl from '../../../images/console-error-dark.svg?byUrl';\n-import errorContrastUrl from '../../../images/console-error-contrast.svg?byUrl';\n-import debugLightUrl from '../../../images/console-debug-light.svg?byUrl';\n-import debugDarkUrl from '../../../images/console-debug-dark.svg?byUrl';\n-import debugContrastUrl from '../../../images/console-debug-contrast.svg?byUrl';\n-import infoLightUrl from '../../../images/console-info-light.svg?byUrl';\n-import infoDarkUrl from '../../../images/console-info-dark.svg?byUrl';\n-import infoContrastUrl from '../../../images/console-info-contrast.svg?byUrl';\n-import commandLightUrl from '../../../images/console-command-light.svg?byUrl';\n-import resultLightUrl from '../../../images/console-result-light.svg?byUrl';\n-import commandDarkUrl from '../../../images/console-command-dark.svg?byUrl';\n-import resultDarkUrl from '../../../images/console-result-dark.svg?byUrl';\n-import commandContrastUrl from '../../../images/console-command-contrast.svg?byUrl';\n-import resultContrastUrl from '../../../images/console-result-contrast.svg?byUrl';\n-const CONSOLE_FEED_LIGHT_STYLES = {\n-  BASE_BACKGROUND_COLOR: '',\n-  LOG_ERROR_BACKGROUND: 'hsl(0, 100%, 97%)',\n-  LOG_ERROR_COLOR: '#D11518',\n-  LOG_ERROR_BORDER: 'hsl(0, 100%, 92%)',\n-  LOG_WARN_BACKGROUND: 'hsl(50, 100%, 95%)',\n-  LOG_WARN_COLOR: '#996B00',\n-  LOG_WARN_BORDER: 'hsl(50, 100%, 88%)',\n-  LOG_INFO_COLOR: '#4D4D4D',\n-  LOG_DEBUG_COLOR: '#0071AD',\n-  LOG_DEBUG_BACKGROUND: '#D6F1FF',\n-  LOG_DEBUG_BORDER: '#C2EBFF',\n+const warnLightUrl = require('../../../images/console-warn-light.svg?byUrl');\n+const warnDarkUrl = require('../../../images/console-warn-dark.svg?byUrl');\n+const warnContrastUrl = require('../../../images/console-warn-contrast.svg?byUrl');\n+const errorLightUrl = require('../../../images/console-error-light.svg?byUrl');\n+const errorDarkUrl = require('../../../images/console-error-dark.svg?byUrl');\n+const errorContrastUrl = require('../../../images/console-error-contrast.svg?byUrl');\n+const debugLightUrl = require('../../../images/console-debug-light.svg?byUrl');\n+const debugDarkUrl = require('../../../images/console-debug-dark.svg?byUrl');\n+const debugContrastUrl = require('../../../images/console-debug-contrast.svg?byUrl');\n+const infoLightUrl = require('../../../images/console-info-light.svg?byUrl');\n+const infoDarkUrl = require('../../../images/console-info-dark.svg?byUrl');\n+const infoContrastUrl = require('../../../images/console-info-contrast.svg?byUrl');\n+const commandLightUrl = require('../../../images/console-command-light.svg?byUrl');\n+const resultLightUrl = require('../../../images/console-result-light.svg?byUrl');\n+const commandDarkUrl = require('../../../images/console-command-dark.svg?byUrl');\n+const resultDarkUrl = require('../../../images/console-result-dark.svg?byUrl');\n+const commandContrastUrl = require('../../../images/console-command-contrast.svg?byUrl');\n+const resultContrastUrl = require('../../../images/console-result-contrast.svg?byUrl');\n+const CONSOLE_FEED_LIGHT_STYLES = {\n+  BASE_BACKGROUND_COLOR: '',\n+  LOG_ERROR_BACKGROUND: 'hsl(0, 100%, 97%)',\n+  LOG_ERROR_COLOR: '#D11518',\n+  LOG_ERROR_BORDER: 'hsl(0, 100%, 92%)',\n+  LOG_WARN_BACKGROUND: 'hsl(50, 100%, 95%)',\n+  LOG_WARN_COLOR: '#996B00',\n+  LOG_WARN_BORDER: 'hsl(50, 100%, 88%)',\n+  LOG_INFO_COLOR: '#4D4D4D',\n+  LOG_DEBUG_COLOR: '#0071AD',\n+  LOG_DEBUG_BACKGROUND: '#D6F1FF',\n+  LOG_DEBUG_BORDER: '#C2EBFF',\n         CONSOLE_FEED_LIGHT_ICONS,\n         CONSOLE_FEED_SIZES,\n         style",
+        "Syntax trees differ at node 2: original has ImportDeclaration (line 1), typed file with types stripped has FirstStatement (line 1)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_1acc724c98f60108",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -152,22 +152,25 @@\n   switch (theme) {\n     case 'dark':\n       return Object.assign(\n-        CONSOLE_FEED_DARK_STYLES || {},\n-        CONSOLE_FEED_DARK_ICONS,\n-        CONSOLE_FEED_SIZES,\n-        style\n-      );\n-    case 'contrast':\n-      return Object.assign(\n-        CONSOLE_FEED_CONTRAST_STYLES || {},\n-        CONSOLE_FEED_CONTRAST_ICONS,\n-        CONSOLE_FEED_SIZES,\n-        style\n-      );\n-    case 'light':\n-    default:\n-      return Object.assign(\n-        CONSOLE_FEED_LIGHT_STYLES || {},\n+        {},\n+        CONSOLE_FEED_DARK_STYLES,\n+        CONSOLE_FEED_DARK_ICONS,\n+        CONSOLE_FEED_SIZES,\n+        style\n+      );\n+    case 'contrast':\n+      return Object.assign(\n+        {},\n+        CONSOLE_FEED_CONTRAST_STYLES,\n+        CONSOLE_FEED_CONTRAST_ICONS,\n+        CONSOLE_FEED_SIZES,\n+        style\n+      );\n+    case 'light':\n+    default:\n+      return Object.assign(\n+        {},\n+        CONSOLE_FEED_LIGHT_STYLES,\n         CONSOLE_FEED_LIGHT_ICONS,\n         CONSOLE_FEED_SIZES,\n         style",
+        "Syntax trees differ at node 574: original has BinaryExpression (line 155), typed file with types stripped has ObjectLiteralExpression (line 155)"
+      ],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "retry-cap",
+  "commit": null,
+  "summary": "parked (retry-cap): rejected 3 times; last rejection by types-only",
+  "evidenceSeqs": [
+    339,
+    342,
+    343,
+    344,
+    347,
+    348,
+    349
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T10:42:02.034Z",
+  "finishedAt": "2026-12-23T10:46:20.453Z"
+}

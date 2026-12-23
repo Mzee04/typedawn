@@ -1,0 +1,61 @@
+{
+  "slug": "server__controllers__project.controller__deleteProject",
+  "path": "server/controllers/project.controller/deleteProject.js",
+  "to": "server/controllers/project.controller/deleteProject.ts",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_912b25369d7f277b",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -26,39 +26,47 @@\n }\n export default async function deleteProject(req, res) {\n   const sendFailure = (error) => {\n-    res.status(error.code).json({ message: error.message });\n-  };\n-  function sendProjectNotFound() {\n-    sendFailure(\n-      new ProjectDeletionError('Project with that id does not exist', {\n-        code: 404\n-      })\n-    );\n-  }\n-  try {\n-    const project = await Project.findById(req.params.project_id);\n-    if (!project) {\n-      sendFailure(\n-        new ProjectDeletionError('Project with that id does not exist', {\n-          code: 404\n-        })\n-      );\n-      return;\n-    }\n-    if (!project.user.equals(req.user._id)) {\n-      sendFailure(\n-        new ProjectDeletionError(\n-          'Authenticated user does not match owner of project',\n-          { code: 403 }\n-        )\n-      );\n-      return;\n-    }\n-    await deleteFilesFromS3(project.files);\n-    await project.deleteOne();\n+    res.status(error.code || 500).json({ message: error.message });\n+  };\n+  function sendProjectNotFound() {\n+    sendFailure(\n+      new ProjectDeletionError('Project with that id does not exist', {\n+        code: 404\n+      })\n+    );\n+  }\n+  try {\n+    const project = await Project.findById(req.params.project_id);\n+    if (!project) {\n+      sendFailure(\n+        new ProjectDeletionError('Project with that id does not exist', {\n+          code: 404\n+        })\n+      );\n+      return;\n+    }\n+    const authenticatedUser = req.user;\n+    if (!project.user.equals(authenticatedUser._id)) {\n+      sendFailure(\n+        new ProjectDeletionError(\n+          'Authenticated user does not match owner of project',\n+          { code: 403 }\n+        )\n+      );\n+      return;\n+    }\n+    await deleteFilesFromS3(project.files);\n       sendProjectNotFound();\n     } else {\n       sendFailure(error);",
+        "Syntax trees differ at node 173: original has PropertyAccessExpression (line 29), typed file with types stripped has BinaryExpression (line 29)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_912b25369d7f277b",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -45,20 +45,28 @@\n       );\n       return;\n     }\n-    if (!project.user.equals(req.user._id)) {\n-      sendFailure(\n-        new ProjectDeletionError(\n-          'Authenticated user does not match owner of project',\n-          { code: 403 }\n-        )\n-      );\n-      return;\n-    }\n-    await deleteFilesFromS3(project.files);\n-    await project.deleteOne();\n-    res.status(200).end();\n-  } catch (error) {\n-    if (error.name === 'CastError' && error.kind === 'ObjectId') {\n+    const authReq = req;\n+    if (!project.user.equals(authReq.user._id)) {\n+      sendFailure(\n+        new ProjectDeletionError(\n+          'Authenticated user does not match owner of project',\n+          { code: 403 }\n+        )\n+      );\n+      return;\n+    }\n+    await deleteFilesFromS3(project.files);\n+    await project.deleteOne();\n+    res.status(200).end();\n+  } catch (error) {\n+    if (\n+      error &&\n+      typeof error === 'object' &&\n+      'name' in error &&\n+      error.name === 'CastError' &&\n+      'kind' in error &&\n+      error.kind === 'ObjectId'\n+    ) {\n       sendProjectNotFound();\n     } else {\n       sendFailure(error);",
+        "Syntax trees differ at node 227: original has IfStatement (line 48), typed file with types stripped has FirstStatement (line 48)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_912b25369d7f277b",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "tirion-failed",
+  "commit": null,
+  "summary": "parked (tirion-failed): exit 1: error: provider request failed: vLLM 503 Service Unavailable: No free backends available; gave up after 0 reconnect attempts over 0s; try again\n  next: retry it in the session with `tirion --resume sess_912b25369d7f277b`",
+  "evidenceSeqs": [
+    676,
+    677,
+    678,
+    681,
+    682,
+    683,
+    686
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T16:01:21.968Z",
+  "finishedAt": "2026-12-23T16:17:03.830Z"
+}

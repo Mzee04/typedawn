@@ -1,0 +1,61 @@
+{
+  "slug": "client__testData__testServerResponses",
+  "path": "client/testData/testServerResponses.js",
+  "to": "client/testData/testServerResponses.ts",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_80b5f240c40f2bcc",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -23,5 +23,7 @@\n   id: 'testid',\n   totalSize: 0,\n   github: 'githubusername',\n-  google: 'googleusername'\n+  google: 'googleusername',\n+  cookieConsent: 'none',\n+  hasPassword: true\n };",
+        "Syntax trees differ at node 83: original has EndOfFileToken (line 27), typed file with types stripped has PropertyAssignment (line 27)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_80b5f240c40f2bcc",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_80b5f240c40f2bcc",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -23,5 +23,7 @@\n   id: 'testid',\n   totalSize: 0,\n   github: 'githubusername',\n-  google: 'googleusername'\n+  google: 'googleusername',\n+  cookieConsent: 'none',\n+  hasPassword: true\n };",
+        "Syntax trees differ at node 83: original has EndOfFileToken (line 27), typed file with types stripped has PropertyAssignment (line 27)"
+      ],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "retry-cap",
+  "commit": null,
+  "summary": "parked (retry-cap): rejected 3 times; last rejection by types-only",
+  "evidenceSeqs": [
+    397,
+    398,
+    399,
+    404,
+    407,
+    408,
+    409
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T10:56:42.090Z",
+  "finishedAt": "2026-12-23T11:11:59.365Z"
+}

@@ -1,0 +1,54 @@
+{
+  "slug": "client__modules__IDE__utils__localBackup",
+  "path": "client/modules/IDE/utils/localBackup.js",
+  "to": "client/modules/IDE/utils/localBackup.ts",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_a7b6e5a69e97f6d0",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_a7b6e5a69e97f6d0",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_a7b6e5a69e97f6d0",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -23,11 +23,13 @@\n   try {\n     const key = `${BACKUP_KEY_PREFIX}${projectId}`;\n     const data = localStorage.getItem(key);\n-    const timestamp = localStorage.getItem(`${key}${BACKUP_TIMESTAMP_SUFFIX}`);\n-    if (!data) return null;\n-    return {\n-      files: JSON.parse(data),\n-      timestamp: parseInt(timestamp, 10) || 0\n+    const timestampStr = localStorage.getItem(\n+      `${key}${BACKUP_TIMESTAMP_SUFFIX}`\n+    );\n+    if (!data || !timestampStr) return null;\n+    return {\n+      files: JSON.parse(data),\n+      timestamp: parseInt(timestampStr, 10) || 0\n     };\n   } catch (e) {\n     return null;",
+        "Syntax trees differ at node 156: original has Identifier:timestamp (line 26), typed file with types stripped has Identifier:timestampStr (line 26)"
+      ],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "retry-cap",
+  "commit": null,
+  "summary": "parked (retry-cap): rejected 3 times; last rejection by types-only",
+  "evidenceSeqs": [
+    355,
+    359,
+    362,
+    363,
+    364
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T10:46:21.182Z",
+  "finishedAt": "2026-12-23T10:47:13.766Z"
+}

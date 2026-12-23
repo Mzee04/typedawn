@@ -1,0 +1,57 @@
+{
+  "slug": "client__modules__IDE__components__Stars",
+  "path": "client/modules/IDE/components/Stars.jsx",
+  "to": "client/modules/IDE/components/Stars.tsx",
+  "state": "accepted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_2d0df33a2c2ba23d",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -1,45 +1,40 @@\n import React, { useMemo } from 'react';\n-import PropTypes from 'prop-types';\n-import AsteriskIcon from '../../../images/p5-asterisk.svg';\n-const Stars = ({ top, left }) => {\n-  const stars = useMemo(() => {\n-    const styles = [];\n-    for (let i = 0; i < 20; i += 1) {\n-      const x = Math.round(Math.random() * 200 - 100);\n-      const y = Math.round(Math.random() * 200 - 100);\n-      const s = 3 + Math.random() * 2;\n-      const rotation = Math.random() * Math.PI * 2;\n-      const style = {\n-        transform: `translate(${x}px, ${y}px) scale(${s.toFixed(\n-          4\n-        )}) rotate(${rotation.toFixed(4)}rad)`\n-      };\n-      const key = i;\n-      styles.push({ style, key });\n-    }\n-    return styles;\n-  }, []);\n-  return (\n-    <div\n-      className=\"stars\"\n-      style={{\n-        top,\n-        left\n-      }}\n-    >\n-      {stars.map(({ style, key }) => (\n-        <AsteriskIcon\n+import AsteriskIcon from '../../../images/p5-asterisk.svg';\n+const Stars = ({ top, left }) => {\n+  const stars = useMemo(() => {\n+    const styles = [];\n+    for (let i = 0; i < 20; i += 1) {\n+      const x = Math.round(Math.random() * 200 - 100);\n+      const y = Math.round(Math.random() * 200 - 100);\n+      const s = 3 + Math.random() * 2;\n+      const rotation = Math.random() * Math.PI * 2;\n+      const style = {\n+        transform: `translate(${x}px, ${y}px) scale(${s.toFixed(\n+          4\n+        )}) rotate(${rotation.toFixed(4)}rad)`\n+      };\n+      const key = i;\n+      styles.push({ style, key });\n+    }\n+    return styles;\n+  }, []);\n+  return (\n+    <div\n+      className=\"stars\"\n+      style={{\n+        top,\n+        left\n+      }}\n+    >\n+      {stars.map(({ style, key }) => (\n+        <AsteriskIcon\n+          key={key}\n };\n export default Stars;",
+        "Syntax trees differ at node 11: original has Identifier:PropTypes (line 2), typed file with types stripped has Identifier:AsteriskIcon (line 2)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_2d0df33a2c2ba23d",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:pass",
+        "sonar:skipped(no-sonar-token)"
+      ],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "accepted"
+    }
+  ],
+  "verdict": "accepted",
+  "parkReason": null,
+  "commit": "58452abf0eb580f84f086f4e0c823800f9796949",
+  "summary": "accepted client/modules/IDE/components/Stars.tsx after 2 attempt(s)",
+  "evidenceSeqs": [
+    160,
+    161,
+    162,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T09:23:27.836Z",
+  "finishedAt": "2026-12-23T09:26:41.996Z"
+}

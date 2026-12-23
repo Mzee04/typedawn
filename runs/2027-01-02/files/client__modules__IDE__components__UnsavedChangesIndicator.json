@@ -1,0 +1,50 @@
+{
+  "slug": "client__modules__IDE__components__UnsavedChangesIndicator",
+  "path": "client/modules/IDE/components/UnsavedChangesIndicator.jsx",
+  "to": "client/modules/IDE/components/UnsavedChangesIndicator.tsx",
+  "state": "accepted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_457c6888de9244e0",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_457c6888de9244e0",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:pass",
+        "sonar:skipped(no-sonar-token)"
+      ],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "accepted"
+    }
+  ],
+  "verdict": "accepted",
+  "parkReason": null,
+  "commit": "b6d907ecd17068ab14b2e88c641dae05d454012f",
+  "summary": "accepted client/modules/IDE/components/UnsavedChangesIndicator.tsx after 2 attempt(s)",
+  "evidenceSeqs": [
+    193,
+    196,
+    197,
+    198,
+    199,
+    200,
+    201,
+    202
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T09:29:59.124Z",
+  "finishedAt": "2026-12-23T10:13:02.482Z"
+}

@@ -1,0 +1,61 @@
+{
+  "slug": "client__utils__p5-hinter-v1",
+  "path": "client/utils/p5-hinter-v1.js",
+  "to": "client/utils/p5-hinter-v1.ts",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_d0a73b153ecf4620",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_d0a73b153ecf4620",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -1,4493 +1,234 @@\n-exports.p5HinterV1 = [\n-  {\n-    label: 'describe',\n-    type: 'method',\n-    kindLabel: 'fun',\n-    params: [\n-      { p: 'text', o: false },\n-      { p: 'display', o: true }\n-    ],\n-    preview: 'describe(text, [display])',\n-    p5DocPath: 'describe'\n-  },\n-  {\n-    label: 'describeElement',\n-    type: 'method',\n-    kindLabel: 'fun',\n-    params: [\n-      { p: 'name', o: false },\n-      { p: 'text', o: false },\n-      { p: 'display', o: true }\n-    ],\n-    preview: 'describeElement(name, text, [display])',\n-    p5DocPath: 'describeElement'\n-  },\n-  {\n-    label: 'textOutput',\n-    type: 'method',\n-    kindLabel: 'fun',\n-    params: [{ p: 'display', o: true }],\n-    preview: 'textOutput([display])',\n+export const p5HinterV1 = [\n+  {\n+    label: 'describe',\n+    type: 'method',\n+    kindLabel: 'fun',\n+    params: [\n+      { p: 'text', o: false },\n+      { p: 'display', o: true }\n+    ],\n+    preview: 'describe(text, [display])',\n+    p5DocPath: 'describe'\n+  },\n+  {\n+    label: 'describeElement',\n+    type: 'method',\n+    kindLabel: 'fun',\n+    params: [\n+      { p: 'name', o: false },\n+      { p: 'text', o: false },\n+      { p: 'display', o: true }\n+    ],\n+    preview: 'describeElement(name, text, [display])',\n+    p5DocPath: 'describeElement'\n+  },\n+  {\n+    label: 'textOutput',\n+    type: 'method',\n+    kindLabel: 'fun',\n+    params: [{ p: 'display', o: true }],\n+    preview: 'textOutput([display])',\n   }\n ];",
+        "Syntax trees differ at node 2: original has ExpressionStatement (line 1), typed file with types stripped has FirstStatement (line 1)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_d0a73b153ecf4620",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -1,4493 +1,235 @@\n-exports.p5HinterV1 = [\n-  {\n-    label: 'describe',\n-    type: 'method',\n-    kindLabel: 'fun',\n-    params: [\n-      { p: 'text', o: false },\n-      { p: 'display', o: true }\n-    ],\n-    preview: 'describe(text, [display])',\n-    p5DocPath: 'describe'\n-  },\n-  {\n-    label: 'describeElement',\n-    type: 'method',\n-    kindLabel: 'fun',\n-    params: [\n-      { p: 'name', o: false },\n-      { p: 'text', o: false },\n-      { p: 'display', o: true }\n-    ],\n-    preview: 'describeElement(name, text, [display])',\n-    p5DocPath: 'describeElement'\n-  },\n-  {\n-    label: 'textOutput',\n-    type: 'method',\n-    kindLabel: 'fun',\n-    params: [{ p: 'display', o: true }],\n-    preview: 'textOutput([display])',\n+export const p5HinterV1 = [\n+  {\n+    label: 'describe',\n+    type: 'method',\n+    kindLabel: 'fun',\n+    params: [\n+      { p: 'text', o: false },\n+      { p: 'display', o: true }\n+    ],\n+    preview: 'describe(text, [display])',\n+    p5DocPath: 'describe'\n+  },\n+  {\n+    label: 'describeElement',\n+    type: 'method',\n+    kindLabel: 'fun',\n+    params: [\n+      { p: 'name', o: false },\n+      { p: 'text', o: false },\n+      { p: 'display', o: true }\n+    ],\n+    preview: 'describeElement(name, text, [display])',\n+    p5DocPath: 'describeElement'\n+  },\n+  {\n+    label: 'textOutput',\n+    type: 'method',\n+    kindLabel: 'fun',\n+    params: [{ p: 'display', o: true }],\n+    preview: 'textOutput([display])',",
+        "Syntax trees differ at node 2: original has ExpressionStatement (line 1), typed file with types stripped has FirstStatement (line 1)"
+      ],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "retry-cap",
+  "commit": null,
+  "summary": "parked (retry-cap): rejected 3 times; last rejection by types-only",
+  "evidenceSeqs": [
+    537,
+    540,
+    541,
+    542,
+    545,
+    546,
+    547
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T11:50:49.717Z",
+  "finishedAt": "2026-12-23T12:05:35.258Z"
+}

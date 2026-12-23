@@ -1,0 +1,56 @@
+{
+  "slug": "server__utils__createApplicationErrorClass",
+  "path": "server/utils/createApplicationErrorClass.js",
+  "to": "server/utils/createApplicationErrorClass.ts",
+  "state": "accepted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_dd03597ca16c4db9",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "class field `code` at line 7 is a runtime change, and this target's Babel cannot compile `declare` fields: remove the field declaration and type it by merging an interface of the same name with the class (`interface ApplicationError { code: string }`), with `// eslint-disable-next-line` comments for the ESLint rules that complain"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_dd03597ca16c4db9",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:pass",
+        "sonar:skipped(no-sonar-token)"
+      ],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "accepted"
+    }
+  ],
+  "verdict": "accepted",
+  "parkReason": null,
+  "commit": "f80599e8b494a79c40301f56489f6520a994f8ad",
+  "summary": "accepted server/utils/createApplicationErrorClass.ts after 2 attempt(s)",
+  "evidenceSeqs": [
+    660,
+    661,
+    662,
+    665,
+    666,
+    667,
+    668,
+    669,
+    670,
+    671
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T15:55:21.795Z",
+  "finishedAt": "2026-12-23T16:01:21.004Z"
+}

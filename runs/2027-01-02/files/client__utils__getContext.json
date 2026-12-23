@@ -1,0 +1,71 @@
+{
+  "slug": "client__utils__getContext",
+  "path": "client/utils/getContext.js",
+  "to": "client/utils/getContext.ts",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_9e259bb026307647",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -1,21 +1,26 @@\n-const parser = require('@babel/parser');\n-const traverse = require('@babel/traverse').default;\n-export default function getContext(code, pos) {\n-  let ast;\n-  try {\n-    ast = parser.parse(code, {\n-      sourceType: 'script',\n-      plugins: ['jsx', 'typescript']\n-    });\n-  } catch (e) {\n-    return 'global';\n-  }\n-  let context = 'global';\n-  traverse(ast, {\n-    Function(path) {\n-      const { node } = path;\n-      if (pos >= node.start && pos <= node.end) {\n-        if (node.id && node.id.name) {\n+import parser from '@babel/parser';\n+import traverse, { NodePath } from '@babel/traverse';\n+export default function getContext(code, pos) {\n+  let ast;\n+  try {\n+    ast = parser.parse(code, {\n+      sourceType: 'script',\n+      plugins: ['jsx', 'typescript']\n+    });\n+  } catch (e) {\n+    return 'global';\n+  }\n+  let context = 'global';\n+  traverse(ast, {\n+    Function(path) {\n+      const { node } = path;\n+      if (\n+        typeof node.start === 'number' &&\n+        typeof node.end === 'number' &&\n+        pos >= node.start &&\n+        pos <= node.end\n+      ) {\n+        if ('id' in node && node.id && node.id.name) {\n           context = node.id.name;\n         } else {\n           const parent = path.parentPath.node;",
+        "Syntax trees differ at node 2: original has FirstStatement (line 1), typed file with types stripped has ImportDeclaration (line 1)",
+        "`parser` is imported as a value from \"@babel/parser\" but the original did not import it: import types with `import type { parser } from \"@babel/parser\"`.",
+        "`traverse` is imported as a value from \"@babel/traverse\" but the original did not import it: import types with `import type { traverse } from \"@babel/traverse\"`.",
+        "`NodePath` is imported as a value from \"@babel/traverse\" but the original did not import it: import types with `import type { NodePath } from \"@babel/traverse\"`."
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_9e259bb026307647",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -14,12 +14,18 @@\n   traverse(ast, {\n     Function(path) {\n       const { node } = path;\n-      if (pos >= node.start && pos <= node.end) {\n-        if (node.id && node.id.name) {\n-          context = node.id.name;\n-        } else {\n-          const parent = path.parentPath.node;\n-          if (\n+      if (\n+        typeof node.start === 'number' &&\n+        typeof node.end === 'number' &&\n+        pos >= node.start &&\n+        pos <= node.end\n+      ) {\n+        if ('id' in node && node.id && node.id.name) {\n+          context = node.id.name;\n+        } else {\n+          const parent = path.parentPath && path.parentPath.node;\n+          if (\n+            parent &&\n             parent.type === 'VariableDeclarator' &&\n             parent.id.type === 'Identifier'\n           ) {",
+        "Syntax trees differ at node 82: original has Identifier:pos (line 17), typed file with types stripped has BinaryExpression (line 18)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_9e259bb026307647",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -15,7 +15,7 @@\n     Function(path) {\n       const { node } = path;\n       if (pos >= node.start && pos <= node.end) {\n-        if (node.id && node.id.name) {\n+        if ('id' in node && node.id && node.id.name) {\n           context = node.id.name;\n         } else {\n           const parent = path.parentPath.node;",
+        "Syntax trees differ at node 97: original has PropertyAccessExpression (line 18), typed file with types stripped has BinaryExpression (line 18)"
+      ],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "retry-cap",
+  "commit": null,
+  "summary": "parked (retry-cap): rejected 3 times; last rejection by types-only",
+  "evidenceSeqs": [
+    503,
+    504,
+    505,
+    508,
+    509,
+    510,
+    513,
+    514,
+    515
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T11:46:03.958Z",
+  "finishedAt": "2026-12-23T11:48:18.927Z"
+}

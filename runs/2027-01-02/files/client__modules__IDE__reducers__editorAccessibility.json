@@ -1,0 +1,40 @@
+{
+  "slug": "client__modules__IDE__reducers__editorAccessibility",
+  "path": "client/modules/IDE/reducers/editorAccessibility.js",
+  "to": "client/modules/IDE/reducers/editorAccessibility.ts",
+  "state": "accepted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_c997d033bc665e46",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:pass",
+        "sonar:skipped(no-sonar-token)"
+      ],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "accepted"
+    }
+  ],
+  "verdict": "accepted",
+  "parkReason": null,
+  "commit": "fc4d9713cd60bb4ed16bf156707227bdff94d3ae",
+  "summary": "accepted client/modules/IDE/reducers/editorAccessibility.ts after 1 attempt(s)",
+  "evidenceSeqs": [
+    270,
+    271,
+    272,
+    273,
+    274,
+    275,
+    276
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T10:28:31.139Z",
+  "finishedAt": "2026-12-23T10:29:51.734Z"
+}

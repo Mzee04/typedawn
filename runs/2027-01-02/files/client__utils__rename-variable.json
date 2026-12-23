@@ -1,0 +1,62 @@
+{
+  "slug": "client__utils__rename-variable",
+  "path": "client/utils/rename-variable.js",
+  "to": "client/utils/rename-variable.ts",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_a1cba114a7527f7d",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_a1cba114a7527f7d",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -1,228 +1,232 @@\n-import p5CodeAstAnalyzer from './p5CodeAstAnalyzer';\n-import {\n-  getContext,\n-  getAST,\n-  isGlobalReference,\n-  getClassContext,\n-  isThisReference\n-} from './renameVariableHelper';\n-const traverse = require('@babel/traverse').default;\n-function startRenaming(cm, ast, fromPos, newName, oldName) {\n-  const {\n-    scopeToDeclaredVarsMap = {},\n-    userDefinedClassMetadata = {},\n-    userDefinedFunctionMetadata = {}\n-  } = p5CodeAstAnalyzer(cm) || {};\n-  const baseContext = getContext(\n-    cm,\n-    ast,\n-    fromPos,\n-    scopeToDeclaredVarsMap,\n-    userDefinedClassMetadata\n-  );\n-  const isInsideClassContext = baseContext in userDefinedClassMetadata;\n-  const baseClassContext = getClassContext(cm, ast, fromPos);\n-  const isBaseThis = isThisReference(cm, ast, fromPos, oldName);\n-  const isGlobal = isGlobalReference(\n-    oldName,\n-    baseContext,\n-    scopeToDeclaredVarsMap,\n-    userDefinedClassMetadata,\n+import * as CodeMirrorModule from 'codemirror';\n+import p5CodeAstAnalyzer from './p5CodeAstAnalyzer';\n+import {\n+  getContext,\n+  getAST,\n+  isGlobalReference,\n+  getClassContext,\n+  isThisReference\n+} from './renameVariableHelper';\n+const traverse = require('@babel/traverse').default;\n+function startRenaming(cm, ast, fromPos, newName, oldName) {\n+  const {\n+    scopeToDeclaredVarsMap = {},\n+    userDefinedClassMetadata = {},\n+    userDefinedFunctionMetadata = {}\n+  } = p5CodeAstAnalyzer(cm) || {};\n+  const baseContext = getContext(\n+    cm,\n+    ast,\n+    fromPos,\n+    scopeToDeclaredVarsMap,\n+    userDefinedClassMetadata\n+  );\n+  const isInsideClassContext = baseContext in userDefinedClassMetadata;\n+  const baseClassContext = getClassContext(cm, ast, fromPos);\n+  const isBaseThis = isThisReference(cm, ast, fromPos, oldName);\n+  const isGlobal = isGlobalReference(\n+    oldName,\n+    baseContext,\n+    scopeToDeclaredVarsMap,\n   cm.operation(() => {\n     replacements.forEach(({ from, to }) => {\n       cm.replaceRange(newName, from, to);",
+        "Syntax trees differ at node 4: original has Identifier:p5CodeAstAnalyzer (line 1), typed file with types stripped has NamespaceImport (line 1)",
+        "`CodeMirrorModule` is imported as a value from \"codemirror\" but the original did not import it: import types with `import type { CodeMirrorModule } from \"codemirror\"`."
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_a1cba114a7527f7d",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -76,153 +76,156 @@\n         const classContext = getClassContext(cm, ast, fromPos);\n         let baseMethodName = null;\n         if (classContext && classContext.includes('.')) {\n-          baseMethodName = classContext.split('.').pop();\n-        }\n-        const classMeta = userDefinedClassMetadata[baseContext];\n-        const methodPath = path.findParent((p) => p.isClassMethod());\n-        let currentMethodName = null;\n-        if (methodPath) {\n-          if (methodPath.node.kind === 'constructor') {\n-            currentMethodName = 'constructor';\n-          } else if (methodPath.node.key.type === 'Identifier') {\n-            currentMethodName = methodPath.node.key.name;\n-          } else if (methodPath.node.key.type === 'StringLiteral') {\n-            currentMethodName = methodPath.node.key.value;\n-          }\n-        }\n-        if (\n-          baseMethodName === 'constructor' &&\n-          classMeta.constructor_params.includes(oldName) &&\n-          isThis === isBaseThis &&\n-          baseContext === thisContext\n-        ) {\n-          shouldRename =\n-            thisContext === baseContext &&\n-            (currentMethodName === 'constructor' || shouldRenameGlobalVar);\n-        } else {\n-          Object.entries(classMeta.methodVars || {}).forEach(\n-            ([methodName, vars]) => {\n-              if (\n-                !vars.includes(oldName) &&\n-                baseMethodName === currentMethodName &&\n-                isThis === isBaseThis &&\n+          baseMethodName = classContext.split('.').pop() || null;\n+        }\n+        const classMeta = userDefinedClassMetadata[baseContext];\n+        const methodPath = path.findParent((p) => p.isClassMethod());\n+        let currentMethodName = null;\n+        if (methodPath) {\n+          if (methodPath.node.kind === 'constructor') {\n+            currentMethodName = 'constructor';\n+          } else if (methodPath.node.key.type === 'Identifier') {\n+            currentMethodName = methodPath.node.key.name;\n+          } else if (methodPath.node.key.type === 'StringLiteral') {\n+            currentMethodName = methodPath.node.key.value;\n+          }\n+        }\n+        if (\n+          baseMethodName === 'constructor' &&\n+          classMeta.constructor_params.includes(oldName) &&\n+          isThis === isBaseThis &&\n+          baseContext === thisContext\n+        ) {\n+          shouldRename =\n+            thisContext === baseContext &&\n+            (currentMethodName === 'constructor' || shouldRenameGlobalVar);\n+        } else {\n+          Object.entries(classMeta.methodVars || {}).forEach(([_, vars]) => {\n+            const methodVars = vars;\n+            if (\n+              !methodVars.includes(oldName) &&\n+              baseMethodName === currentMethodName &&\n+              isThis === isBaseThis &&\n   cm.operation(() => {\n     replacements.forEach(({ from, to }) => {\n       cm.replaceRange(newName, from, to);",
+        "Syntax trees differ at node 390: original has CallExpression (line 79), typed file with types stripped has BinaryExpression (line 79)"
+      ],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "retry-cap",
+  "commit": null,
+  "summary": "parked (retry-cap): rejected 3 times; last rejection by types-only",
+  "evidenceSeqs": [
+    618,
+    621,
+    622,
+    623,
+    626,
+    627,
+    628
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T15:40:13.660Z",
+  "finishedAt": "2026-12-23T15:51:08.555Z"
+}

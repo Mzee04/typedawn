@@ -1,0 +1,40 @@
+{
+  "slug": "client__modules__IDE__hooks__useHandleMessageEvent",
+  "path": "client/modules/IDE/hooks/useHandleMessageEvent.js",
+  "to": "client/modules/IDE/hooks/useHandleMessageEvent.ts",
+  "state": "accepted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_e29a37b99b7d02a3",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:pass",
+        "sonar:skipped(no-sonar-token)"
+      ],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "accepted"
+    }
+  ],
+  "verdict": "accepted",
+  "parkReason": null,
+  "commit": "3987c4d87148f07332e5edd43b4b54eef052188b",
+  "summary": "accepted client/modules/IDE/hooks/useHandleMessageEvent.ts after 1 attempt(s)",
+  "evidenceSeqs": [
+    207,
+    208,
+    209,
+    210,
+    211,
+    212,
+    213
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T10:13:03.448Z",
+  "finishedAt": "2026-12-23T10:17:02.699Z"
+}

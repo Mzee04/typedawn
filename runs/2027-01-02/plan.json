@@ -1,0 +1,1227 @@
+{
+  "version": 1,
+  "night": "2027-01-02",
+  "target": {
+    "path": "/workspace/typedawn-targets/p5.js-web-editor",
+    "fork": "Mzee04/p5.js-web-editor",
+    "baseBranch": "develop",
+    "headSha": "a0e7c5f8958e1ae3c2bbb0c95902baf46baf6624"
+  },
+  "createdAt": "2026-12-23T08:58:58.242Z",
+  "planHash": "cfd7d6b1bdbbea527fe877ba17bd0e3b53ec57d3dcf8d1c9579e0f4e58abd1dc",
+  "caps": {
+    "maxFiles": null,
+    "spendUsd": 40,
+    "retryCap": 2,
+    "fileTimeoutMs": 900000
+  },
+  "baselines": {
+    "jsFiles": 181,
+    "tsFiles": 119,
+    "anyCount": 17,
+    "suppressions": 0,
+    "typedFileShare": 0.39666666666666667,
+    "tests": {
+      "passed": 300,
+      "failed": 0
+    },
+    "typecheck": {
+      "errors": 0
+    },
+    "sonar": null,
+    "toolchain": {
+      "compiler": "babel",
+      "declareFields": "breaks-build",
+      "typeOnlyFields": "emitted"
+    }
+  },
+  "skipped": [
+    {
+      "path": "client/browserHistory.js",
+      "reason": "already-typed",
+      "night": "2026-12-21"
+    },
+    {
+      "path": "client/constants.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4481"
+    },
+    {
+      "path": "client/i18n-test.js",
+      "reason": "already-typed",
+      "night": "2026-12-21"
+    },
+    {
+      "path": "client/i18n.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4322"
+    },
+    {
+      "path": "client/index.jsx",
+      "reason": "already-typed",
+      "night": "2026-12-22"
+    },
+    {
+      "path": "client/jest.setup.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3986"
+    },
+    {
+      "path": "client/middleware.js",
+      "reason": "already-typed",
+      "night": "2026-12-21"
+    },
+    {
+      "path": "client/modules/IDE/actions/assets.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "client/modules/IDE/actions/collections.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4289"
+    },
+    {
+      "path": "client/modules/IDE/actions/files.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4350"
+    },
+    {
+      "path": "client/modules/IDE/actions/ide.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3765"
+    },
+    {
+      "path": "client/modules/IDE/actions/project.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4481"
+    },
+    {
+      "path": "client/modules/IDE/actions/projects.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "client/modules/IDE/actions/sorting.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3124"
+    },
+    {
+      "path": "client/modules/IDE/actions/toast.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/2206"
+    },
+    {
+      "path": "client/modules/IDE/actions/uploader.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4476"
+    },
+    {
+      "path": "client/modules/IDE/components/AddToCollectionList.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4289"
+    },
+    {
+      "path": "client/modules/IDE/components/AddToCollectionSketchList.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/2206"
+    },
+    {
+      "path": "client/modules/IDE/components/Admonition.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3769"
+    },
+    {
+      "path": "client/modules/IDE/components/AssetList.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "client/modules/IDE/components/AssetListRow.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "client/modules/IDE/components/AssetPreview.jsx",
+      "reason": "already-typed",
+      "night": "2026-12-22"
+    },
+    {
+      "path": "client/modules/IDE/components/AssetSize.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4293"
+    },
+    {
+      "path": "client/modules/IDE/components/Banner.jsx",
+      "reason": "already-typed",
+      "night": "2026-12-22"
+    },
+    {
+      "path": "client/modules/IDE/components/CollectionList/CollectionList.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "client/modules/IDE/components/CollectionList/CollectionListRow.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4428"
+    },
+    {
+      "path": "client/modules/IDE/components/CollectionList/index.js",
+      "reason": "already-typed",
+      "night": "2026-12-23"
+    },
+    {
+      "path": "client/modules/IDE/components/Console.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3787"
+    },
+    {
+      "path": "client/modules/IDE/components/CopyableInput.jsx",
+      "reason": "already-typed",
+      "night": "2026-12-22"
+    },
+    {
+      "path": "client/modules/IDE/components/EditableInput.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4428"
+    },
+    {
+      "path": "client/modules/IDE/components/Editor/MobileEditor.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/2904"
+    },
+    {
+      "path": "client/modules/IDE/components/Editor/SearchPanel.jsx",
+      "reason": "already-typed",
+      "night": "2026-12-22"
+    },
+    {
+      "path": "client/modules/IDE/components/Editor/codemirror.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4439"
+    },
+    {
+      "path": "client/modules/IDE/components/Editor/index.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4092"
+    },
+    {
+      "path": "client/modules/IDE/components/Editor/utils/completionPreview.js",
+      "reason": "already-typed",
+      "night": "2026-12-31"
+    },
+    {
+      "path": "client/modules/IDE/components/Editor/utils/consoleErrorDecoration.js",
+      "reason": "already-typed",
+      "night": "2026-12-22"
+    },
+    {
+      "path": "client/modules/IDE/components/Editor/utils/extensionCustomStyles.js",
+      "reason": "already-typed",
+      "night": "2026-12-21"
+    },
+    {
+      "path": "client/modules/IDE/components/Editor/utils/highlightStyle.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4317"
+    },
+    {
+      "path": "client/modules/IDE/components/Editor/utils/keymaps.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4254"
+    },
+    {
+      "path": "client/modules/IDE/components/Editor/utils/linters.js",
+      "reason": "already-typed",
+      "night": "2026-12-22"
+    },
+    {
+      "path": "client/modules/IDE/components/Editor/utils/p5JavaScript.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4339"
+    },
+    {
+      "path": "client/modules/IDE/components/EditorAccessibility.jsx",
+      "reason": "already-typed",
+      "night": "2026-12-21"
+    },
+    {
+      "path": "client/modules/IDE/components/Feedback.jsx",
+      "reason": "already-typed",
+      "night": "2026-12-22"
+    },
+    {
+      "path": "client/modules/IDE/components/FileNode.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4350"
+    },
+    {
+      "path": "client/modules/IDE/components/FileTypeIcon.jsx",
+      "reason": "already-typed",
+      "night": "2026-12-22"
+    },
+    {
+      "path": "client/modules/IDE/components/FileUploader.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "client/modules/IDE/components/Header/MobileNav.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "client/modules/IDE/components/Header/Nav.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4481"
+    },
+    {
+      "path": "client/modules/IDE/components/Header/ProjectName.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3982"
+    },
+    {
+      "path": "client/modules/IDE/components/Header/Toolbar.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4305"
+    },
+    {
+      "path": "client/modules/IDE/components/Header/index.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3787"
+    },
+    {
+      "path": "client/modules/IDE/components/IDEKeyHandlers.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4448"
+    },
+    {
+      "path": "client/modules/IDE/components/IDEOverlays.jsx",
+      "reason": "already-typed",
+      "night": "2026-12-23"
+    },
+    {
+      "path": "client/modules/IDE/components/KeyboardShortcutModal.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4256"
+    },
+    {
+      "path": "client/modules/IDE/components/Modal.jsx",
+      "reason": "already-typed",
+      "night": "2026-12-22"
+    },
+    {
+      "path": "client/modules/IDE/components/NewFileForm.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "client/modules/IDE/components/NewFileModal.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3769"
+    },
+    {
+      "path": "client/modules/IDE/components/NewFolderForm.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "client/modules/IDE/components/NewFolderModal.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3769"
+    },
+    {
+      "path": "client/modules/IDE/components/Pagination.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4142"
+    },
+    {
+      "path": "client/modules/IDE/components/Preferences/PreferenceCreators.jsx",
+      "reason": "already-typed",
+      "night": "2026-12-22"
+    },
+    {
+      "path": "client/modules/IDE/components/Preferences/index.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4477"
+    },
+    {
+      "path": "client/modules/IDE/components/QuickAddList/Icons.jsx",
+      "reason": "already-typed",
+      "night": "2026-12-22"
+    },
+    {
+      "path": "client/modules/IDE/components/Searchbar/Searchbar.jsx",
+      "reason": "already-typed",
+      "night": "2026-12-23"
+    },
+    {
+      "path": "client/modules/IDE/components/Searchbar/index.js",
+      "reason": "already-typed",
+      "night": "2026-12-23"
+    },
+    {
+      "path": "client/modules/IDE/components/ShareModal.jsx",
+      "reason": "already-typed",
+      "night": "2026-12-23"
+    },
+    {
+      "path": "client/modules/IDE/components/Sidebar.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3802"
+    },
+    {
+      "path": "client/modules/IDE/components/SketchList.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4409"
+    },
+    {
+      "path": "client/modules/IDE/components/SketchListRowBase.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4409"
+    },
+    {
+      "path": "client/modules/IDE/components/Timer.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3787"
+    },
+    {
+      "path": "client/modules/IDE/components/Toast.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4432"
+    },
+    {
+      "path": "client/modules/IDE/components/UploadFileModal.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3769"
+    },
+    {
+      "path": "client/modules/IDE/hooks/custom-hooks.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3787"
+    },
+    {
+      "path": "client/modules/IDE/hooks/index.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3787"
+    },
+    {
+      "path": "client/modules/IDE/hooks/useP5Version.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4477"
+    },
+    {
+      "path": "client/modules/IDE/hooks/useSketchActions.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4448"
+    },
+    {
+      "path": "client/modules/IDE/hooks/useWhatPage.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "client/modules/IDE/pages/FullView.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "client/modules/IDE/pages/IDEView.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "client/modules/IDE/reducers/assets.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4293"
+    },
+    {
+      "path": "client/modules/IDE/reducers/collections.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "client/modules/IDE/reducers/console.js",
+      "reason": "already-typed",
+      "night": "2027-01-01"
+    },
+    {
+      "path": "client/modules/IDE/reducers/files.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4477"
+    },
+    {
+      "path": "client/modules/IDE/reducers/ide.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3488"
+    },
+    {
+      "path": "client/modules/IDE/reducers/project.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4481"
+    },
+    {
+      "path": "client/modules/IDE/reducers/projects.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4470"
+    },
+    {
+      "path": "client/modules/IDE/reducers/search.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3124"
+    },
+    {
+      "path": "client/modules/IDE/reducers/sorting.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3124"
+    },
+    {
+      "path": "client/modules/IDE/reducers/toast.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/2206"
+    },
+    {
+      "path": "client/modules/IDE/selectors/collections.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "client/modules/IDE/selectors/users.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4293"
+    },
+    {
+      "path": "client/modules/Preview/EmbedFrame.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4412"
+    },
+    {
+      "path": "client/modules/Preview/jsPreprocess.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4436"
+    },
+    {
+      "path": "client/modules/Preview/previewIndex.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3804"
+    },
+    {
+      "path": "client/modules/User/components/Collection.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "client/modules/User/components/CollectionCreate.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4428"
+    },
+    {
+      "path": "client/modules/User/components/CollectionItemRow.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3888"
+    },
+    {
+      "path": "client/modules/User/components/CollectionMetadata.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4428"
+    },
+    {
+      "path": "client/modules/User/pages/DashboardView.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "client/routes.jsx",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "client/utils/p5-hinter-v2.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4339"
+    },
+    {
+      "path": "client/utils/p5-javascript.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4339"
+    },
+    {
+      "path": "client/utils/p5-keywords.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4339"
+    },
+    {
+      "path": "client/utils/previewEntry.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4486"
+    },
+    {
+      "path": "server/config/passport.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "server/controllers/aws.controller.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4419"
+    },
+    {
+      "path": "server/controllers/collection.controller/addProjectToCollection.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "server/controllers/collection.controller/collectionForUserExists.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "server/controllers/collection.controller/createCollection.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4428"
+    },
+    {
+      "path": "server/controllers/collection.controller/index.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "server/controllers/collection.controller/listCollections.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "server/controllers/collection.controller/removeCollection.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "server/controllers/collection.controller/removeProjectFromCollection.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "server/controllers/collection.controller/updateCollection.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4428"
+    },
+    {
+      "path": "server/controllers/embed.controller.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "server/controllers/file.controller.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4207"
+    },
+    {
+      "path": "server/controllers/project.controller/getProjectsForUser.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4409"
+    },
+    {
+      "path": "server/domain-objects/Project.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3804"
+    },
+    {
+      "path": "server/domain-objects/createDefaultFiles.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4477"
+    },
+    {
+      "path": "server/models/collection.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4428"
+    },
+    {
+      "path": "server/models/project.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/3804"
+    },
+    {
+      "path": "server/previewServer.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4001"
+    },
+    {
+      "path": "server/routes/server.routes.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/2168"
+    },
+    {
+      "path": "server/server.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/4001"
+    },
+    {
+      "path": "server/views/404Page.js",
+      "reason": "open-pr",
+      "pr": "https://github.com/processing/p5.js-web-editor/pull/2168"
+    }
+  ],
+  "files": [
+    {
+      "index": 0,
+      "path": "client/modules/IDE/actions/console.js",
+      "slug": "client__modules__IDE__actions__console",
+      "folder": "client/modules/IDE/actions",
+      "ext": "js",
+      "imports": [],
+      "order": 0
+    },
+    {
+      "index": 1,
+      "path": "client/modules/IDE/components/ConsoleInput.jsx",
+      "slug": "client__modules__IDE__components__ConsoleInput",
+      "folder": "client/modules/IDE/components",
+      "ext": "jsx",
+      "imports": [
+        "client/modules/IDE/actions/console.js"
+      ],
+      "order": 1
+    },
+    {
+      "index": 2,
+      "path": "client/modules/IDE/components/Editor/utils/fileState.js",
+      "slug": "client__modules__IDE__components__Editor__utils__fileState",
+      "folder": "client/modules/IDE/components/Editor/utils",
+      "ext": "js",
+      "imports": [],
+      "order": 2
+    },
+    {
+      "index": 3,
+      "path": "client/modules/IDE/components/ErrorModal.jsx",
+      "slug": "client__modules__IDE__components__ErrorModal",
+      "folder": "client/modules/IDE/components",
+      "ext": "jsx",
+      "imports": [],
+      "order": 3
+    },
+    {
+      "index": 4,
+      "path": "client/modules/IDE/components/PreviewFrame.jsx",
+      "slug": "client__modules__IDE__components__PreviewFrame",
+      "folder": "client/modules/IDE/components",
+      "ext": "jsx",
+      "imports": [],
+      "order": 4
+    },
+    {
+      "index": 5,
+      "path": "client/modules/IDE/components/QuickAddList/QuickAddList.jsx",
+      "slug": "client__modules__IDE__components__QuickAddList__QuickAddList",
+      "folder": "client/modules/IDE/components/QuickAddList",
+      "ext": "jsx",
+      "imports": [],
+      "order": 5
+    },
+    {
+      "index": 6,
+      "path": "client/modules/IDE/components/QuickAddList/index.js",
+      "slug": "client__modules__IDE__components__QuickAddList__index",
+      "folder": "client/modules/IDE/components/QuickAddList",
+      "ext": "js",
+      "imports": [
+        "client/modules/IDE/components/QuickAddList/QuickAddList.jsx"
+      ],
+      "order": 6
+    },
+    {
+      "index": 7,
+      "path": "client/modules/IDE/components/Searchbar/Collection.jsx",
+      "slug": "client__modules__IDE__components__Searchbar__Collection",
+      "folder": "client/modules/IDE/components/Searchbar",
+      "ext": "jsx",
+      "imports": [],
+      "order": 7
+    },
+    {
+      "index": 8,
+      "path": "client/modules/IDE/components/Searchbar/Sketch.jsx",
+      "slug": "client__modules__IDE__components__Searchbar__Sketch",
+      "folder": "client/modules/IDE/components/Searchbar",
+      "ext": "jsx",
+      "imports": [],
+      "order": 8
+    },
+    {
+      "index": 9,
+      "path": "client/modules/IDE/components/Stars.jsx",
+      "slug": "client__modules__IDE__components__Stars",
+      "folder": "client/modules/IDE/components",
+      "ext": "jsx",
+      "imports": [],
+      "order": 9
+    },
+    {
+      "index": 10,
+      "path": "client/modules/IDE/components/TextArea.jsx",
+      "slug": "client__modules__IDE__components__TextArea",
+      "folder": "client/modules/IDE/components",
+      "ext": "jsx",
+      "imports": [],
+      "order": 10
+    },
+    {
+      "index": 11,
+      "path": "client/modules/IDE/components/UnsavedChangesIndicator.jsx",
+      "slug": "client__modules__IDE__components__UnsavedChangesIndicator",
+      "folder": "client/modules/IDE/components",
+      "ext": "jsx",
+      "imports": [],
+      "order": 11
+    },
+    {
+      "index": 12,
+      "path": "client/modules/IDE/hooks/useHandleMessageEvent.js",
+      "slug": "client__modules__IDE__hooks__useHandleMessageEvent",
+      "folder": "client/modules/IDE/hooks",
+      "ext": "js",
+      "imports": [
+        "client/modules/IDE/actions/console.js"
+      ],
+      "order": 12
+    },
+    {
+      "index": 13,
+      "path": "client/modules/IDE/hooks/useInterval.js",
+      "slug": "client__modules__IDE__hooks__useInterval",
+      "folder": "client/modules/IDE/hooks",
+      "ext": "js",
+      "imports": [],
+      "order": 13
+    },
+    {
+      "index": 14,
+      "path": "client/modules/IDE/hooks/useIsMobile.js",
+      "slug": "client__modules__IDE__hooks__useIsMobile",
+      "folder": "client/modules/IDE/hooks",
+      "ext": "js",
+      "imports": [],
+      "order": 14
+    },
+    {
+      "index": 15,
+      "path": "client/modules/IDE/reducers/collectionsListProjects.js",
+      "slug": "client__modules__IDE__reducers__collectionsListProjects",
+      "folder": "client/modules/IDE/reducers",
+      "ext": "js",
+      "imports": [],
+      "order": 15
+    },
+    {
+      "index": 16,
+      "path": "client/modules/IDE/reducers/editorAccessibility.js",
+      "slug": "client__modules__IDE__reducers__editorAccessibility",
+      "folder": "client/modules/IDE/reducers",
+      "ext": "js",
+      "imports": [],
+      "order": 16
+    },
+    {
+      "index": 17,
+      "path": "client/modules/IDE/actions/editorAccessibility.js",
+      "slug": "client__modules__IDE__actions__editorAccessibility",
+      "folder": "client/modules/IDE/actions",
+      "ext": "js",
+      "imports": [
+        "client/modules/IDE/reducers/editorAccessibility.js"
+      ],
+      "order": 17
+    },
+    {
+      "index": 18,
+      "path": "client/modules/IDE/reducers/loading.js",
+      "slug": "client__modules__IDE__reducers__loading",
+      "folder": "client/modules/IDE/reducers",
+      "ext": "js",
+      "imports": [],
+      "order": 18
+    },
+    {
+      "index": 19,
+      "path": "client/modules/IDE/selectors/files.js",
+      "slug": "client__modules__IDE__selectors__files",
+      "folder": "client/modules/IDE/selectors",
+      "ext": "js",
+      "imports": [],
+      "order": 19
+    },
+    {
+      "index": 20,
+      "path": "client/modules/IDE/selectors/project.js",
+      "slug": "client__modules__IDE__selectors__project",
+      "folder": "client/modules/IDE/selectors",
+      "ext": "js",
+      "imports": [],
+      "order": 20
+    },
+    {
+      "index": 21,
+      "path": "client/modules/IDE/utils/consoleStyles.js",
+      "slug": "client__modules__IDE__utils__consoleStyles",
+      "folder": "client/modules/IDE/utils",
+      "ext": "js",
+      "imports": [],
+      "order": 21
+    },
+    {
+      "index": 22,
+      "path": "client/modules/IDE/utils/localBackup.js",
+      "slug": "client__modules__IDE__utils__localBackup",
+      "folder": "client/modules/IDE/utils",
+      "ext": "js",
+      "imports": [],
+      "order": 22
+    },
+    {
+      "index": 23,
+      "path": "client/modules/IDE/utils/loopProtection.js",
+      "slug": "client__modules__IDE__utils__loopProtection",
+      "folder": "client/modules/IDE/utils",
+      "ext": "js",
+      "imports": [],
+      "order": 23
+    },
+    {
+      "index": 24,
+      "path": "client/protected-route.jsx",
+      "slug": "client__protected-route",
+      "folder": "client",
+      "ext": "jsx",
+      "imports": [],
+      "order": 24
+    },
+    {
+      "index": 25,
+      "path": "client/testData/testServerResponses.js",
+      "slug": "client__testData__testServerResponses",
+      "folder": "client/testData",
+      "ext": "js",
+      "imports": [],
+      "order": 25
+    },
+    {
+      "index": 26,
+      "path": "client/theme.js",
+      "slug": "client__theme",
+      "folder": "client",
+      "ext": "js",
+      "imports": [],
+      "order": 26
+    },
+    {
+      "index": 27,
+      "path": "client/modules/IDE/components/FloatingActionButton.jsx",
+      "slug": "client__modules__IDE__components__FloatingActionButton",
+      "folder": "client/modules/IDE/components",
+      "ext": "jsx",
+      "imports": [
+        "client/theme.js"
+      ],
+      "order": 27
+    },
+    {
+      "index": 28,
+      "path": "client/modules/IDE/components/VersionIndicator.jsx",
+      "slug": "client__modules__IDE__components__VersionIndicator",
+      "folder": "client/modules/IDE/components",
+      "ext": "jsx",
+      "imports": [
+        "client/theme.js"
+      ],
+      "order": 28
+    },
+    {
+      "index": 29,
+      "path": "client/modules/IDE/components/VersionPicker.jsx",
+      "slug": "client__modules__IDE__components__VersionPicker",
+      "folder": "client/modules/IDE/components",
+      "ext": "jsx",
+      "imports": [
+        "client/theme.js"
+      ],
+      "order": 29
+    },
+    {
+      "index": 30,
+      "path": "client/test-utils.js",
+      "slug": "client__test-utils",
+      "folder": "client",
+      "ext": "js",
+      "imports": [
+        "client/theme.js"
+      ],
+      "order": 30
+    },
+    {
+      "index": 31,
+      "path": "client/utils/ScreenReaderHelper.js",
+      "slug": "client__utils__ScreenReaderHelper",
+      "folder": "client/utils",
+      "ext": "js",
+      "imports": [],
+      "order": 31
+    },
+    {
+      "index": 32,
+      "path": "client/utils/getContext.js",
+      "slug": "client__utils__getContext",
+      "folder": "client/utils",
+      "ext": "js",
+      "imports": [],
+      "order": 32
+    },
+    {
+      "index": 33,
+      "path": "client/utils/jump-to-def-helper.js",
+      "slug": "client__utils__jump-to-def-helper",
+      "folder": "client/utils",
+      "ext": "js",
+      "imports": [
+        "client/utils/ScreenReaderHelper.js"
+      ],
+      "order": 33
+    },
+    {
+      "index": 34,
+      "path": "client/utils/p5-hinter-v1.js",
+      "slug": "client__utils__p5-hinter-v1",
+      "folder": "client/utils",
+      "ext": "js",
+      "imports": [],
+      "order": 34
+    },
+    {
+      "index": 35,
+      "path": "client/utils/p5CodeAstAnalyzer.js",
+      "slug": "client__utils__p5CodeAstAnalyzer",
+      "folder": "client/utils",
+      "ext": "js",
+      "imports": [],
+      "order": 35
+    },
+    {
+      "index": 36,
+      "path": "client/utils/contextAwareHinter.js",
+      "slug": "client__utils__contextAwareHinter",
+      "folder": "client/utils",
+      "ext": "js",
+      "imports": [
+        "client/utils/getContext.js",
+        "client/utils/p5CodeAstAnalyzer.js"
+      ],
+      "order": 36
+    },
+    {
+      "index": 37,
+      "path": "client/utils/renameVariableHelper.js",
+      "slug": "client__utils__renameVariableHelper",
+      "folder": "client/utils",
+      "ext": "js",
+      "imports": [],
+      "order": 37
+    },
+    {
+      "index": 38,
+      "path": "client/utils/jump-to-definition.js",
+      "slug": "client__utils__jump-to-definition",
+      "folder": "client/utils",
+      "ext": "js",
+      "imports": [
+        "client/modules/IDE/selectors/files.js",
+        "client/utils/ScreenReaderHelper.js",
+        "client/utils/jump-to-def-helper.js",
+        "client/utils/p5CodeAstAnalyzer.js",
+        "client/utils/renameVariableHelper.js"
+      ],
+      "order": 38
+    },
+    {
+      "index": 39,
+      "path": "client/utils/rename-variable.js",
+      "slug": "client__utils__rename-variable",
+      "folder": "client/utils",
+      "ext": "js",
+      "imports": [
+        "client/utils/p5CodeAstAnalyzer.js",
+        "client/utils/renameVariableHelper.js"
+      ],
+      "order": 39
+    },
+    {
+      "index": 40,
+      "path": "client/utils/showRenameDialog.jsx",
+      "slug": "client__utils__showRenameDialog",
+      "folder": "client/utils",
+      "ext": "jsx",
+      "imports": [
+        "client/utils/ScreenReaderHelper.js",
+        "client/utils/p5CodeAstAnalyzer.js",
+        "client/utils/renameVariableHelper.js"
+      ],
+      "order": 40
+    },
+    {
+      "index": 41,
+      "path": "server/jest.setup.js",
+      "slug": "server__jest.setup",
+      "folder": "server",
+      "ext": "js",
+      "imports": [],
+      "order": 41
+    },
+    {
+      "index": 42,
+      "path": "server/utils/createApplicationErrorClass.js",
+      "slug": "server__utils__createApplicationErrorClass",
+      "folder": "server/utils",
+      "ext": "js",
+      "imports": [],
+      "order": 42
+    },
+    {
+      "index": 43,
+      "path": "server/controllers/project.controller/deleteProject.js",
+      "slug": "server__controllers__project.controller__deleteProject",
+      "folder": "server/controllers/project.controller",
+      "ext": "js",
+      "imports": [
+        "server/utils/createApplicationErrorClass.js"
+      ],
+      "order": 43
+    },
+    {
+      "index": 44,
+      "path": "server/utils/createId.js",
+      "slug": "server__utils__createId",
+      "folder": "server/utils",
+      "ext": "js",
+      "imports": [],
+      "order": 44
+    },
+    {
+      "index": 45,
+      "path": "server/utils/filePath.js",
+      "slug": "server__utils__filePath",
+      "folder": "server/utils",
+      "ext": "js",
+      "imports": [],
+      "order": 45
+    },
+    {
+      "index": 46,
+      "path": "server/utils/fileUtils.js",
+      "slug": "server__utils__fileUtils",
+      "folder": "server/utils",
+      "ext": "js",
+      "imports": [],
+      "order": 46
+    },
+    {
+      "index": 47,
+      "path": "client/modules/Preview/filesReducer.js",
+      "slug": "client__modules__Preview__filesReducer",
+      "folder": "client/modules/Preview",
+      "ext": "js",
+      "imports": [
+        "server/utils/fileUtils.js"
+      ],
+      "order": 47
+    },
+    {
+      "index": 48,
+      "path": "server/utils/pendingAssets.js",
+      "slug": "server__utils__pendingAssets",
+      "folder": "server/utils",
+      "ext": "js",
+      "imports": [],
+      "order": 48
+    },
+    {
+      "index": 49,
+      "path": "server/controllers/project.controller/createProject.js",
+      "slug": "server__controllers__project.controller__createProject",
+      "folder": "server/controllers/project.controller",
+      "ext": "js",
+      "imports": [
+        "server/utils/pendingAssets.js"
+      ],
+      "order": 49
+    },
+    {
+      "index": 50,
+      "path": "server/utils/requestsOfType.js",
+      "slug": "server__utils__requestsOfType",
+      "folder": "server/utils",
+      "ext": "js",
+      "imports": [],
+      "order": 50
+    },
+    {
+      "index": 51,
+      "path": "server/utils/resolveUtils.js",
+      "slug": "server__utils__resolveUtils",
+      "folder": "server/utils",
+      "ext": "js",
+      "imports": [
+        "server/utils/filePath.js",
+        "server/utils/fileUtils.js"
+      ],
+      "order": 51
+    },
+    {
+      "index": 52,
+      "path": "server/utils/previewGeneration.js",
+      "slug": "server__utils__previewGeneration",
+      "folder": "server/utils",
+      "ext": "js",
+      "imports": [
+        "server/utils/filePath.js",
+        "server/utils/fileUtils.js",
+        "server/utils/resolveUtils.js"
+      ],
+      "order": 52
+    },
+    {
+      "index": 53,
+      "path": "server/utils/safeProjectFileFetch.js",
+      "slug": "server__utils__safeProjectFileFetch",
+      "folder": "server/utils",
+      "ext": "js",
+      "imports": [],
+      "order": 53
+    },
+    {
+      "index": 54,
+      "path": "server/utils/s3ProjectAssets.js",
+      "slug": "server__utils__s3ProjectAssets",
+      "folder": "server/utils",
+      "ext": "js",
+      "imports": [
+        "server/utils/safeProjectFileFetch.js"
+      ],
+      "order": 54
+    },
+    {
+      "index": 55,
+      "path": "server/controllers/project.controller.js",
+      "slug": "server__controllers__project.controller",
+      "folder": "server/controllers",
+      "ext": "js",
+      "imports": [
+        "server/controllers/project.controller/createProject.js",
+        "server/controllers/project.controller/deleteProject.js",
+        "server/utils/filePath.js",
+        "server/utils/pendingAssets.js",
+        "server/utils/s3ProjectAssets.js",
+        "server/utils/safeProjectFileFetch.js"
+      ],
+      "order": 55
+    }
+  ]
+}

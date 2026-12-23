@@ -1,0 +1,67 @@
+{
+  "slug": "client__modules__IDE__components__ConsoleInput",
+  "path": "client/modules/IDE/components/ConsoleInput.jsx",
+  "to": "client/modules/IDE/components/ConsoleInput.tsx",
+  "state": "accepted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_966def085d7d689e",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_966def085d7d689e",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -111,7 +111,7 @@\n       state: cmState,\n       parent: codemirrorContainer.current\n     });\n-  }, []);\n+  }, [dispatch]);\n   return (\n     <div className=\"console__input\">\n       <div",
+        "Syntax trees differ at node 637: original has ReturnStatement (line 115), typed file with types stripped has Identifier:dispatch (line 114)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_966def085d7d689e",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:pass",
+        "sonar:skipped(no-sonar-token)"
+      ],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "accepted"
+    }
+  ],
+  "verdict": "accepted",
+  "parkReason": null,
+  "commit": "36892b4bb7c68f74156bfd30d76a12efd0a54de3",
+  "summary": "accepted client/modules/IDE/components/ConsoleInput.tsx after 3 attempt(s)",
+  "evidenceSeqs": [
+    20,
+    23,
+    24,
+    25,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T09:00:57.993Z",
+  "finishedAt": "2026-12-23T09:03:54.052Z"
+}

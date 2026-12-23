@@ -1,0 +1,68 @@
+{
+  "slug": "client__modules__IDE__components__ErrorModal",
+  "path": "client/modules/IDE/components/ErrorModal.jsx",
+  "to": "client/modules/IDE/components/ErrorModal.tsx",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_7d2570ec5ae0eeae",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -1,96 +1,86 @@\n-import PropTypes from 'prop-types';\n-import React from 'react';\n-import { Link } from 'react-router-dom';\n-import { useTranslation } from 'react-i18next';\n-import prettyBytes from 'pretty-bytes';\n-import { getConfig } from '../../../utils/getConfig';\n-import { parseNumber } from '../../../utils/parseStringToType';\n-const uploadLimit = parseNumber(getConfig('UPLOAD_LIMIT')) || 250000000;\n-const uploadLimitText = prettyBytes(uploadLimit);\n-const ErrorModal = ({ type, service, closeModal }) => {\n-  const { t } = useTranslation();\n-  function forceAuthentication() {\n-    return (\n-      <p>\n-        {t('ErrorModal.MessageLogin')}\n-        <Link to=\"/login\" onClick={closeModal}>\n-          {' '}\n-          {t('ErrorModal.Login')}\n-        </Link>\n-        {t('ErrorModal.LoginOr')}\n-        <Link to=\"/signup\" onClick={closeModal}>\n-          {t('ErrorModal.SignUp')}\n-        </Link>\n-        .\n-      </p>\n-    );\n-  }\n-  function oauthError() {\n-    const serviceLabels = {\n-      github: 'GitHub',\n+import React from 'react';\n+import { Link } from 'react-router-dom';\n+import { useTranslation } from 'react-i18next';\n+import prettyBytes from 'pretty-bytes';\n+import { getConfig } from '../../../utils/getConfig';\n+import { parseNumber } from '../../../utils/parseStringToType';\n+const uploadLimit = parseNumber(getConfig('UPLOAD_LIMIT')) || 250000000;\n+const uploadLimitText = prettyBytes(uploadLimit);\n+const ErrorModal = ({ type, service, closeModal }) => {\n+  const { t } = useTranslation();\n+  function forceAuthentication() {\n+    return (\n+      <p>\n+        {t('ErrorModal.MessageLogin')}\n+        <Link to=\"/login\" onClick={closeModal}>\n+          {' '}\n+          {t('ErrorModal.Login')}\n+        </Link>\n+        {t('ErrorModal.LoginOr')}\n+        <Link to=\"/signup\" onClick={closeModal}>\n+          {t('ErrorModal.SignUp')}\n+        </Link>\n+        .\n+      </p>\n+    );\n+  }\n+  function oauthError() {\n+    const serviceLabels = {\n+      github: 'GitHub',\n+      google: 'Google'\n };\n export default ErrorModal;",
+        "Syntax trees differ at node 4: original has Identifier:PropTypes (line 1), typed file with types stripped has Identifier:React (line 1)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_7d2570ec5ae0eeae",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -32,48 +32,53 @@\n     };\n     return (\n       <p>\n-        {t('ErrorModal.LinkMessage', { serviceauth: serviceLabels[service] })}\n-      </p>\n-    );\n-  }\n-  function staleSession() {\n-    return (\n-      <p>\n-        {t('ErrorModal.MessageLoggedOut')}\n-        <Link to=\"/login\" onClick={closeModal}>\n-          {t('ErrorModal.LogIn')}\n-        </Link>\n-        .\n-      </p>\n-    );\n-  }\n-  function staleProject() {\n-    return <p>{t('ErrorModal.SavedDifferentWindow')}</p>;\n-  }\n-  function uploadLimitReached() {\n-    return (\n-      <p>\n-        {t('UploadFileModal.SizeLimitError', { sizeLimit: uploadLimitText })}\n-        <Link to=\"/assets\" onClick={closeModal}>\n-          assets\n-        </Link>\n-        .\n-      </p>\n-    );\n-  }\n-  return (\n+        {t('ErrorModal.LinkMessage', {\n+          serviceauth: service ? serviceLabels[service] : undefined\n+        })}\n+      </p>\n+    );\n+  }\n+  function staleSession() {\n+    return (\n+      <p>\n+        {t('ErrorModal.MessageLoggedOut')}\n+        <Link to=\"/login\" onClick={closeModal}>\n+          {t('ErrorModal.LogIn')}\n+        </Link>\n+        .\n+      </p>\n+    );\n+  }\n+  function staleProject() {\n+    return <p>{t('ErrorModal.SavedDifferentWindow')}</p>;\n+  }\n+  function uploadLimitReached() {\n+    return (\n+      <p>\n+        {t('UploadFileModal.SizeLimitError', { sizeLimit: uploadLimitText })}\n+        <Link to=\"/assets\" onClick={closeModal}>\n+          assets\n+        </Link>\n+        .\n+      </p>\n+    );\n         }\n       })()}\n     </div>",
+        "Syntax trees differ at node 173: original has ElementAccessExpression (line 35), typed file with types stripped has ConditionalExpression (line 36)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_7d2570ec5ae0eeae",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -32,49 +32,57 @@\n     };\n     return (\n       <p>\n-        {t('ErrorModal.LinkMessage', { serviceauth: serviceLabels[service] })}\n-      </p>\n-    );\n-  }\n-  function staleSession() {\n-    return (\n-      <p>\n-        {t('ErrorModal.MessageLoggedOut')}\n-        <Link to=\"/login\" onClick={closeModal}>\n-          {t('ErrorModal.LogIn')}\n-        </Link>\n-        .\n-      </p>\n-    );\n-  }\n-  function staleProject() {\n-    return <p>{t('ErrorModal.SavedDifferentWindow')}</p>;\n-  }\n-  function uploadLimitReached() {\n-    return (\n-      <p>\n-        {t('UploadFileModal.SizeLimitError', { sizeLimit: uploadLimitText })}\n-        <Link to=\"/assets\" onClick={closeModal}>\n-          assets\n-        </Link>\n-        .\n-      </p>\n-    );\n-  }\n-  return (\n+        {}\n+        {t('ErrorModal.LinkMessage', {\n+          serviceauth: serviceLabels[service]\n+        })}\n+      </p>\n+    );\n+  }\n+  function staleSession() {\n+    return (\n+      <p>\n+        {t('ErrorModal.MessageLoggedOut')}\n+        <Link to=\"/login\" onClick={closeModal}>\n+          {t('ErrorModal.LogIn')}\n+        </Link>\n+        .\n+      </p>\n+    );\n+  }\n+  function staleProject() {\n+    return <p>{t('ErrorModal.SavedDifferentWindow')}</p>;\n+  }\n+  function uploadLimitReached() {\n+    return (\n+      <p>\n+        {t('UploadFileModal.SizeLimitError', { sizeLimit: uploadLimitText })}\n+        <Link to=\"/assets\" onClick={closeModal}>\n+          assets\n+        </Link>\n+        .\n+      </p>\n       })()}\n     </div>\n   );",
+        "Syntax trees differ at node 167: original has CallExpression (line 35), typed file with types stripped has JsxText: (line 36)"
+      ],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "retry-cap",
+  "commit": null,
+  "summary": "parked (retry-cap): rejected 3 times; last rejection by types-only",
+  "evidenceSeqs": [
+    53,
+    54,
+    55,
+    58,
+    59,
+    60,
+    63,
+    64,
+    65
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T09:04:39.480Z",
+  "finishedAt": "2026-12-23T09:07:01.941Z"
+}

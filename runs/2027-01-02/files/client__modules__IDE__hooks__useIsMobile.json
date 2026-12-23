@@ -1,0 +1,60 @@
+{
+  "slug": "client__modules__IDE__hooks__useIsMobile",
+  "path": "client/modules/IDE/hooks/useIsMobile.js",
+  "to": "client/modules/IDE/hooks/useIsMobile.ts",
+  "state": "accepted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_aaf66b9235d4c443",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_aaf66b9235d4c443",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_aaf66b9235d4c443",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:pass",
+        "sonar:skipped(no-sonar-token)"
+      ],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "accepted"
+    }
+  ],
+  "verdict": "accepted",
+  "parkReason": null,
+  "commit": "6c77e93eebbd0a70d0d150ab3e2ebb0c4e4597d8",
+  "summary": "accepted client/modules/IDE/hooks/useIsMobile.ts after 3 attempt(s)",
+  "evidenceSeqs": [
+    236,
+    240,
+    243,
+    244,
+    245,
+    246,
+    247,
+    248,
+    249
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T10:20:49.852Z",
+  "finishedAt": "2026-12-23T10:24:34.359Z"
+}

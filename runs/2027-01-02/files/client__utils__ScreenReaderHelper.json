@@ -1,0 +1,40 @@
+{
+  "slug": "client__utils__ScreenReaderHelper",
+  "path": "client/utils/ScreenReaderHelper.js",
+  "to": "client/utils/ScreenReaderHelper.ts",
+  "state": "accepted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_c816950ff54a6fc4",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:pass",
+        "sonar:skipped(no-sonar-token)"
+      ],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "accepted"
+    }
+  ],
+  "verdict": "accepted",
+  "parkReason": null,
+  "commit": "706aeaff9145c3b146e06268f9a39007806855b4",
+  "summary": "accepted client/utils/ScreenReaderHelper.ts after 1 attempt(s)",
+  "evidenceSeqs": [
+    492,
+    493,
+    494,
+    495,
+    496,
+    497,
+    498
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T11:43:40.591Z",
+  "finishedAt": "2026-12-23T11:46:03.044Z"
+}

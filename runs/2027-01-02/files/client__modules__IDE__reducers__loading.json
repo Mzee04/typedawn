@@ -1,0 +1,40 @@
+{
+  "slug": "client__modules__IDE__reducers__loading",
+  "path": "client/modules/IDE/reducers/loading.js",
+  "to": "client/modules/IDE/reducers/loading.ts",
+  "state": "accepted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_bb20bb736ee6dcb6",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:pass",
+        "sonar:skipped(no-sonar-token)"
+      ],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "accepted"
+    }
+  ],
+  "verdict": "accepted",
+  "parkReason": null,
+  "commit": "8f8fdec7d078f970dfc9e0c1b049f0bf83816502",
+  "summary": "accepted client/modules/IDE/reducers/loading.ts after 1 attempt(s)",
+  "evidenceSeqs": [
+    301,
+    302,
+    303,
+    304,
+    305,
+    306,
+    307
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T10:32:57.910Z",
+  "finishedAt": "2026-12-23T10:35:02.680Z"
+}

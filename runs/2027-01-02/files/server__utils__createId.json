@@ -1,0 +1,27 @@
+{
+  "slug": "server__utils__createId",
+  "path": "server/utils/createId.js",
+  "to": "server/utils/createId.ts",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_358cc883fa85ed0c",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "tirion-failed",
+  "commit": null,
+  "summary": "parked (tirion-failed): exit 1: error: provider request failed: vLLM 503 Service Unavailable: No free backends available; gave up after 0 reconnect attempts over 0s; try again\n  next: retry it in the session with `tirion --resume sess_358cc883fa85ed0c`",
+  "evidenceSeqs": [
+    691
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T16:17:04.830Z",
+  "finishedAt": "2026-12-23T16:26:10.637Z"
+}

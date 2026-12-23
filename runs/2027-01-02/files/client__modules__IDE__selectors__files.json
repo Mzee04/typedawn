@@ -1,0 +1,40 @@
+{
+  "slug": "client__modules__IDE__selectors__files",
+  "path": "client/modules/IDE/selectors/files.js",
+  "to": "client/modules/IDE/selectors/files.ts",
+  "state": "accepted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_332293bdf9d125e1",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:pass",
+        "sonar:skipped(no-sonar-token)"
+      ],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "accepted"
+    }
+  ],
+  "verdict": "accepted",
+  "parkReason": null,
+  "commit": "4bd42eb72f0cbb8b6e890e5981016dc8f3a85f29",
+  "summary": "accepted client/modules/IDE/selectors/files.ts after 1 attempt(s)",
+  "evidenceSeqs": [
+    312,
+    313,
+    314,
+    315,
+    316,
+    317,
+    318
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T10:35:03.532Z",
+  "finishedAt": "2026-12-23T10:38:32.071Z"
+}

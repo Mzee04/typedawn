@@ -1,0 +1,41 @@
+{
+  "slug": "client__modules__IDE__actions__console",
+  "path": "client/modules/IDE/actions/console.js",
+  "to": "client/modules/IDE/actions/console.ts",
+  "state": "accepted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_867d3e7b49c23cdd",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:pass",
+        "sonar:skipped(no-sonar-token)"
+      ],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "accepted"
+    }
+  ],
+  "verdict": "accepted",
+  "parkReason": null,
+  "commit": "0daedd76f8f6a042b407349df636fb0409b33ae4",
+  "summary": "accepted client/modules/IDE/actions/console.ts as a rename only after 1 attempt(s)",
+  "evidenceSeqs": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T08:59:01.002Z",
+  "finishedAt": "2026-12-23T09:00:57.100Z",
+  "renameOnly": true
+}

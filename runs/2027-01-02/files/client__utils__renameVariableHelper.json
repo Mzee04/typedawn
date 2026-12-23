@@ -1,0 +1,56 @@
+{
+  "slug": "client__utils__renameVariableHelper",
+  "path": "client/utils/renameVariableHelper.js",
+  "to": "client/utils/renameVariableHelper.ts",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_e25f70afdc60af47",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_e25f70afdc60af47",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_e25f70afdc60af47",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -1,29 +1,29 @@\n-const parser = require('@babel/parser');\n-const traverse = require('@babel/traverse').default;\n-export function isGlobalReference(\n-  varName,\n-  context,\n-  scopeToDeclaredVarsMap,\n-  userDefinedClassMetadata,\n-  baseClassContext,\n-  isBaseThis\n-) {\n-  const globalVars = scopeToDeclaredVarsMap.global || {};\n-  if (!Object.prototype.hasOwnProperty.call(globalVars, varName)) {\n-    return false;\n-  }\n-  const localVars = scopeToDeclaredVarsMap[context] || {};\n-  if (\n-    !(context === 'global') &&\n-    Object.prototype.hasOwnProperty.call(localVars, varName)\n-  ) {\n-    return false;\n-  }\n-  if (baseClassContext) {\n-    const className = context;\n-    let methodName = null;\n-    if (baseClassContext && baseClassContext.includes('.')) {\n-      methodName = baseClassContext.split('.').pop();\n+import parser from '@babel/parser';\n+import traverse from '@babel/traverse';\n+export function isGlobalReference(\n+  varName,\n+  context,\n+  scopeToDeclaredVarsMap,\n+  userDefinedClassMetadata,\n+  baseClassContext,\n+  isBaseThis\n+) {\n+  const globalVars = scopeToDeclaredVarsMap.global || {};\n+  if (!Object.prototype.hasOwnProperty.call(globalVars, varName)) {\n+    return false;\n+  }\n+  const localVars = scopeToDeclaredVarsMap[context] || {};\n+  if (\n+    !(context === 'global') &&\n+    Object.prototype.hasOwnProperty.call(localVars, varName)\n+  ) {\n+    return false;\n+  }\n+  if (baseClassContext) {\n+    const className = context;\n+    let methodName = null;\n+    if (baseClassContext && baseClassContext.includes('.')) {\n+      methodName = baseClassContext.split('.').pop() || null;\n     }\n     const classMeta = userDefinedClassMetadata[className];\n     if (classMeta) {",
+        "Syntax trees differ at node 2: original has FirstStatement (line 1), typed file with types stripped has ImportDeclaration (line 1)",
+        "`parser` is imported as a value from \"@babel/parser\" but the original did not import it: import types with `import type { parser } from \"@babel/parser\"`.",
+        "`traverse` is imported as a value from \"@babel/traverse\" but the original did not import it: import types with `import type { traverse } from \"@babel/traverse\"`."
+      ],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "retry-cap",
+  "commit": null,
+  "summary": "parked (retry-cap): rejected 3 times; last rejection by types-only",
+  "evidenceSeqs": [
+    592,
+    596,
+    599,
+    600,
+    601
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T15:35:42.816Z",
+  "finishedAt": "2026-12-23T15:38:02.048Z"
+}

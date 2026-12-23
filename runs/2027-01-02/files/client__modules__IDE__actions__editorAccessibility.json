@@ -1,0 +1,67 @@
+{
+  "slug": "client__modules__IDE__actions__editorAccessibility",
+  "path": "client/modules/IDE/actions/editorAccessibility.js",
+  "to": "client/modules/IDE/actions/editorAccessibility.ts",
+  "state": "accepted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_b95f9ab818e0dc0a",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -1,5 +1,1 @@\n-export {\n-  updateLintMessage,\n-  clearLintMessage,\n-  toggleForceDesktop\n-} from '../reducers/editorAccessibility';\n+export { updateLintMessage, clearLintMessage, toggleForceDesktop };",
+        "Syntax trees differ at node 10: original has StringLiteral:../reducers/editorAccessibility (line 5), typed file with types stripped has EndOfFileToken (line 1)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_b95f9ab818e0dc0a",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_b95f9ab818e0dc0a",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:pass",
+        "sonar:skipped(no-sonar-token)"
+      ],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "accepted"
+    }
+  ],
+  "verdict": "accepted",
+  "parkReason": null,
+  "commit": "dc1250eb0512aee2261e8115f265b5146fb55f33",
+  "summary": "accepted client/modules/IDE/actions/editorAccessibility.ts after 3 attempt(s)",
+  "evidenceSeqs": [
+    281,
+    282,
+    283,
+    287,
+    290,
+    291,
+    292,
+    293,
+    294,
+    295,
+    296
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T10:29:52.618Z",
+  "finishedAt": "2026-12-23T10:32:56.953Z"
+}

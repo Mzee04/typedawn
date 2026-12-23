@@ -100,7 +100,7 @@ function parseJestJson(stdout: string): JestReport | null {
 export async function checkTests(context: CheckContext): Promise<CheckOutcome> {
   const found = await findTests(context);
   const project = jestProject(context.file);
-  const jestArgs = ["jest", "--selectProjects", project, "--json", ...found.paths];
+  const jestArgs = ["jest", "--selectProjects", project, "--json", "--maxWorkers=2", ...found.paths];
   const result = await context.exec(
     "npx",
     jestArgs,

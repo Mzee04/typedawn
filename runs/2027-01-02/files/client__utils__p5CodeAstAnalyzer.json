@@ -1,0 +1,61 @@
+{
+  "slug": "client__utils__p5CodeAstAnalyzer",
+  "path": "client/utils/p5CodeAstAnalyzer.js",
+  "to": "client/utils/p5CodeAstAnalyzer.ts",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_89d86aaa3b6cef7b",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_89d86aaa3b6cef7b",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -1,238 +1,236 @@\n import { debounce } from 'lodash';\n-import * as eslintScope from 'eslint-scope';\n-import classMap from '../utils/p5-instance-methods-and-creators.json';\n-const parser = require('@babel/parser');\n-const traverse = require('@babel/traverse').default;\n-const allFuncs = require('../utils/p5-reference-functions.json');\n-const allFunsList = new Set(allFuncs.functions.list);\n-const functionToClass = {};\n-Object.entries(classMap).forEach(([className, classData]) => {\n-  const createMethods = classData.createMethods || [];\n-  createMethods.forEach((fnName) => {\n-    functionToClass[fnName] = className;\n-  });\n-});\n-let lastValidResult = {\n-  variableToP5ClassMap: {},\n-  scopeToDeclaredVarsMap: {},\n-  userDefinedFunctionMetadata: {},\n-  userDefinedClassMetadata: {}\n-};\n-function _p5CodeAstAnalyzer(code) {\n-  let ast;\n-  try {\n-    ast = parser.parse(code, {\n-      sourceType: 'script',\n-      plugins: ['jsx', 'classProperties'],\n-      ranges: true,\n-      locations: true\n-    });\n-  } catch (e) {\n-    return lastValidResult;\n+const eslintScope = require('eslint-scope');\n+import classMap from '../utils/p5-instance-methods-and-creators.json';\n+const parser = require('@babel/parser');\n+const traverse = require('@babel/traverse').default;\n+const allFuncs = require('../utils/p5-reference-functions.json');\n+const allFunsList = new Set(allFuncs.functions.list);\n+const functionToClass = {};\n+Object.entries(classMap).forEach(([className, classData]) => {\n+  const createMethods = classData.createMethods || [];\n+  createMethods.forEach((fnName) => {\n+    functionToClass[fnName] = className;\n+  });\n+});\n+let lastValidResult = {\n+  variableToP5ClassMap: {},\n+  scopeToDeclaredVarsMap: {},\n+  userDefinedFunctionMetadata: {},\n+  userDefinedClassMetadata: {}\n+};\n+function _p5CodeAstAnalyzer(code) {\n+  let ast;\n+  try {\n+    ast = parser.parse(code, {\n+      sourceType: 'script',\n+      plugins: ['jsx', 'classProperties'],\n+      ranges: true,\n+      locations: true\n+    });\n+  } catch (e) {\n+    return lastValidResult;\n             scopeToDeclaredVarsMap[fnName] = {};\n           }\n           params.forEach((paramObj) => {",
+        "Syntax trees differ at node 8: original has ImportDeclaration (line 2), typed file with types stripped has FirstStatement (line 2)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_89d86aaa3b6cef7b",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -1,238 +1,236 @@\n import { debounce } from 'lodash';\n-import * as eslintScope from 'eslint-scope';\n-import classMap from '../utils/p5-instance-methods-and-creators.json';\n-const parser = require('@babel/parser');\n-const traverse = require('@babel/traverse').default;\n-const allFuncs = require('../utils/p5-reference-functions.json');\n-const allFunsList = new Set(allFuncs.functions.list);\n-const functionToClass = {};\n-Object.entries(classMap).forEach(([className, classData]) => {\n-  const createMethods = classData.createMethods || [];\n-  createMethods.forEach((fnName) => {\n-    functionToClass[fnName] = className;\n-  });\n-});\n-let lastValidResult = {\n-  variableToP5ClassMap: {},\n-  scopeToDeclaredVarsMap: {},\n-  userDefinedFunctionMetadata: {},\n-  userDefinedClassMetadata: {}\n-};\n-function _p5CodeAstAnalyzer(code) {\n-  let ast;\n-  try {\n-    ast = parser.parse(code, {\n-      sourceType: 'script',\n-      plugins: ['jsx', 'classProperties'],\n-      ranges: true,\n-      locations: true\n-    });\n-  } catch (e) {\n-    return lastValidResult;\n+const eslintScope = require('eslint-scope');\n+import classMap from '../utils/p5-instance-methods-and-creators.json';\n+const parser = require('@babel/parser');\n+const traverse = require('@babel/traverse').default;\n+const allFuncs = require('../utils/p5-reference-functions.json');\n+const allFunsList = new Set(allFuncs.functions.list);\n+const functionToClass = {};\n+Object.entries(classMap).forEach(([className, classData]) => {\n+  const createMethods = classData.createMethods || [];\n+  createMethods.forEach((fnName) => {\n+    functionToClass[fnName] = className;\n+  });\n+});\n+let lastValidResult = {\n+  variableToP5ClassMap: {},\n+  scopeToDeclaredVarsMap: {},\n+  userDefinedFunctionMetadata: {},\n+  userDefinedClassMetadata: {}\n+};\n+function _p5CodeAstAnalyzer(code) {\n+  let ast;\n+  try {\n+    ast = parser.parse(code, {\n+      sourceType: 'script',\n+      plugins: ['jsx', 'classProperties'],\n+      ranges: true,\n+      locations: true\n+    });\n+  } catch (e) {\n+    return lastValidResult;\n             scopeToDeclaredVarsMap[fnName] = {};\n           }\n           params.forEach((paramObj) => {",
+        "Syntax trees differ at node 8: original has ImportDeclaration (line 2), typed file with types stripped has FirstStatement (line 2)"
+      ],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "retry-cap",
+  "commit": null,
+  "summary": "parked (retry-cap): rejected 3 times; last rejection by types-only",
+  "evidenceSeqs": [
+    554,
+    557,
+    558,
+    559,
+    562,
+    563,
+    564
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T12:05:36.196Z",
+  "finishedAt": "2026-12-23T13:39:29.946Z"
+}

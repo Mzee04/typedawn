@@ -1,0 +1,68 @@
+{
+  "slug": "client__modules__IDE__components__VersionIndicator",
+  "path": "client/modules/IDE/components/VersionIndicator.jsx",
+  "to": "client/modules/IDE/components/VersionIndicator.tsx",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_83a22ba93156a0bf",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -53,23 +53,22 @@\n     dispatch(openPreferences());\n     dispatch(setPreferencesTab(2));\n     setShowNotificationDot(false);\n-    window.localStorage.setItem(CLICKED_LIBRARY_VERSION_KEY, true);\n-  }, []);\n-  const currentVersion = versionInfo?.version\n-    ? `p5.js ${versionInfo.version}`\n-    : t('Toolbar.CustomLibraryVersion');\n-  const description = t(\n-    showNotificationDot\n-      ? 'Toolbar.NewVersionPickerARIA'\n-      : 'Toolbar.VersionPickerARIA'\n-  );\n-  const ariaLabel = `${currentVersion} - ${description}`;\n-  return (\n-    <VersionPickerButton onClick={openVersionSettings} ariaLabel={ariaLabel}>\n-      {currentVersion}\n-      {showNotificationDot && <NotificationDot />}\n-    </VersionPickerButton>\n-  );\n-};\n-VersionIndicator.propTypes = {};\n+    window.localStorage.setItem(CLICKED_LIBRARY_VERSION_KEY, 'true');\n+  }, [dispatch]);\n+  const currentVersion = versionInfo?.version\n+    ? `p5.js ${versionInfo.version}`\n+    : t('Toolbar.CustomLibraryVersion');\n+  const description = t(\n+    showNotificationDot\n+      ? 'Toolbar.NewVersionPickerARIA'\n+      : 'Toolbar.VersionPickerARIA'\n+  );\n+  const ariaLabel = `${currentVersion} - ${description}`;\n+  return (\n+    <VersionPickerButton onClick={openVersionSettings} aria-label={ariaLabel}>\n+      {currentVersion}\n+      {showNotificationDot && <NotificationDot />}\n+    </VersionPickerButton>\n+  );\n+};\n export default VersionIndicator;",
+        "Syntax trees differ at node 198: original has TrueKeyword (line 56), typed file with types stripped has StringLiteral:true (line 56)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_83a22ba93156a0bf",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -54,22 +54,21 @@\n     dispatch(setPreferencesTab(2));\n     setShowNotificationDot(false);\n     window.localStorage.setItem(CLICKED_LIBRARY_VERSION_KEY, true);\n-  }, []);\n-  const currentVersion = versionInfo?.version\n-    ? `p5.js ${versionInfo.version}`\n-    : t('Toolbar.CustomLibraryVersion');\n-  const description = t(\n-    showNotificationDot\n-      ? 'Toolbar.NewVersionPickerARIA'\n-      : 'Toolbar.VersionPickerARIA'\n-  );\n-  const ariaLabel = `${currentVersion} - ${description}`;\n-  return (\n-    <VersionPickerButton onClick={openVersionSettings} ariaLabel={ariaLabel}>\n-      {currentVersion}\n-      {showNotificationDot && <NotificationDot />}\n-    </VersionPickerButton>\n-  );\n-};\n-VersionIndicator.propTypes = {};\n+  }, [dispatch]);\n+  const currentVersion = versionInfo?.version\n+    ? `p5.js ${versionInfo.version}`\n+    : t('Toolbar.CustomLibraryVersion');\n+  const description = t(\n+    showNotificationDot\n+      ? 'Toolbar.NewVersionPickerARIA'\n+      : 'Toolbar.VersionPickerARIA'\n+  );\n+  const ariaLabel = `${currentVersion} - ${description}`;\n+  return (\n+    <VersionPickerButton onClick={openVersionSettings} aria-label={ariaLabel}>\n+      {currentVersion}\n+      {showNotificationDot && <NotificationDot />}\n+    </VersionPickerButton>\n+  );\n+};\n export default VersionIndicator;",
+        "Syntax trees differ at node 200: original has FirstStatement (line 58), typed file with types stripped has Identifier:dispatch (line 57)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_83a22ba93156a0bf",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -53,19 +53,19 @@\n     dispatch(openPreferences());\n     dispatch(setPreferencesTab(2));\n     setShowNotificationDot(false);\n-    window.localStorage.setItem(CLICKED_LIBRARY_VERSION_KEY, true);\n-  }, []);\n-  const currentVersion = versionInfo?.version\n-    ? `p5.js ${versionInfo.version}`\n-    : t('Toolbar.CustomLibraryVersion');\n-  const description = t(\n-    showNotificationDot\n-      ? 'Toolbar.NewVersionPickerARIA'\n-      : 'Toolbar.VersionPickerARIA'\n-  );\n-  const ariaLabel = `${currentVersion} - ${description}`;\n-  return (\n-    <VersionPickerButton onClick={openVersionSettings} ariaLabel={ariaLabel}>\n+    window.localStorage.setItem(CLICKED_LIBRARY_VERSION_KEY, 'true');\n+  }, []);\n+  const currentVersion = versionInfo?.version\n+    ? `p5.js ${versionInfo.version}`\n+    : t('Toolbar.CustomLibraryVersion');\n+  const description = t(\n+    showNotificationDot\n+      ? 'Toolbar.NewVersionPickerARIA'\n+      : 'Toolbar.VersionPickerARIA'\n+  );\n+  const ariaLabel = `${currentVersion} - ${description}`;\n+  return (\n+    <VersionPickerButton onClick={openVersionSettings} aria-label={ariaLabel}>\n       {currentVersion}\n       {showNotificationDot && <NotificationDot />}\n     </VersionPickerButton>",
+        "Syntax trees differ at node 198: original has TrueKeyword (line 56), typed file with types stripped has StringLiteral:true (line 56)"
+      ],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "retry-cap",
+  "commit": null,
+  "summary": "parked (retry-cap): rejected 3 times; last rejection by types-only",
+  "evidenceSeqs": [
+    441,
+    442,
+    443,
+    446,
+    447,
+    448,
+    451,
+    452,
+    453
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T11:30:17.632Z",
+  "finishedAt": "2026-12-23T11:33:51.191Z"
+}

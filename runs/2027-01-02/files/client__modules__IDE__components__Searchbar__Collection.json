@@ -1,0 +1,72 @@
+{
+  "slug": "client__modules__IDE__components__Searchbar__Collection",
+  "path": "client/modules/IDE/components/Searchbar/Collection.jsx",
+  "to": "client/modules/IDE/components/Searchbar/Collection.tsx",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_d39f3bedc13493d4",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -4,23 +4,23 @@\n import * as SortingActions from '../../actions/sorting';\n import Searchbar from './Searchbar';\n const scope = 'collection';\n-const SearchbarContainer = () => {\n-  const dispatch = useDispatch();\n-  const searchLabel = i18next.t('Searchbar.SearchCollection');\n-  const searchTerm = useSelector((state) => state.search[`${scope}SearchTerm`]);\n-  const setSearchTerm = (term) => {\n-    dispatch(SortingActions.setSearchTerm(scope, term));\n-  };\n-  const resetSearchTerm = () => {\n-    dispatch(SortingActions.resetSearchTerm(scope));\n-  };\n-  return (\n-    <Searchbar\n-      searchLabel={searchLabel}\n-      searchTerm={searchTerm}\n-      setSearchTerm={setSearchTerm}\n-      resetSearchTerm={resetSearchTerm}\n-    />\n-  );\n-};\n-export default SearchbarContainer;\n+const CollectionSearchbarContainer = () => {\n+  const dispatch = useDispatch();\n+  const searchLabel = i18next.t('Searchbar.SearchCollection');\n+  const searchTerm = useSelector((state) => state.search[`${scope}SearchTerm`]);\n+  const setSearchTerm = (term) => {\n+    dispatch(SortingActions.setSearchTerm(scope, term));\n+  };\n+  const resetSearchTerm = () => {\n+    dispatch(SortingActions.resetSearchTerm(scope));\n+  };\n+  return (\n+    <Searchbar\n+      searchLabel={searchLabel}\n+      searchTerm={searchTerm}\n+      setSearchTerm={setSearchTerm}\n+      resetSearchTerm={resetSearchTerm}\n+    />\n+  );\n+};\n+export default CollectionSearchbarContainer;",
+        "Syntax trees differ at node 35: original has Identifier:SearchbarContainer (line 7), typed file with types stripped has Identifier:CollectionSearchbarContainer (line 7)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_d39f3bedc13493d4",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:reject"
+      ],
+      "rejectedCheck": "tests",
+      "messages": [
+        "/workspace/typedawn-worktrees/2027-01-02/client__modules__IDE__components__Searchbar__Collection/client/modules/IDE/components/Preferences/Preferences.unit.test.jsx: test suite failed to run\n● Test suite failed to run\n\n    Cannot find module './Collection.jsx' from 'client/modules/IDE/components/Searchbar/index.js'\n\n    Require stack:\n      client/modules/IDE/components/Searchbar/index.js\n      client/modules/IDE/components/IDEOverlays.jsx\n      client/modules/IDE/pages/IDEView.jsx",
+        "/workspace/typedawn-worktrees/2027-01-02/client__modules__IDE__components__Searchbar__Collection/client/index.integration.test.jsx: test suite failed to run\n● Test suite failed to run\n\n    Cannot find module './Collection.jsx' from 'client/modules/IDE/components/Searchbar/index.js'\n\n    Require stack:\n      client/modules/IDE/components/Searchbar/index.js\n      client/modules/IDE/components/IDEOverlays.jsx\n      client/modules/IDE/pages/IDEView.jsx",
+        "/workspace/typedawn-worktrees/2027-01-02/client__modules__IDE__components__Searchbar__Collection/client/modules/User/pages/LoginView.unit.test.jsx: test suite failed to run\n● Test suite failed to run\n\n    Cannot find module './Collection.jsx' from 'client/modules/IDE/components/Searchbar/index.js'\n\n    Require stack:\n      client/modules/IDE/components/Searchbar/index.js\n      client/modules/IDE/components/IDEOverlays.jsx\n      client/modules/IDE/pages/IDEView.jsx",
+        "/workspace/typedawn-worktrees/2027-01-02/client__modules__IDE__components__Searchbar__Collection/client/modules/IDE/components/Header/Nav.unit.test.jsx: test suite failed to run\n● Test suite failed to run\n\n    Cannot find module './Collection.jsx' from 'client/modules/IDE/components/Searchbar/index.js'\n\n    Require stack:\n      client/modules/IDE/components/Searchbar/index.js\n      client/modules/IDE/components/IDEOverlays.jsx\n      client/modules/IDE/pages/IDEView.jsx",
+        "To reproduce, run exactly this command from the worktree root, and no other jest form: `npx jest --selectProjects client --json --maxWorkers=2` (you may append `2>&1 | head -40` or `2>&1 | tail -40`)."
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_d39f3bedc13493d4",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "permission-refused",
+  "commit": null,
+  "summary": "parked (permission-refused): permission: edit, ; rerun with --prompt-permission-mode auto-approve-ask to answer every Ask in this run with Allow/Once, or settle this call durably by adding its rule to your User or Local settings: `[permissions]` `allow = [\"Edit(client/modules/IDE/components/Searchbar/**)\"]`",
+  "evidenceSeqs": [
+    120,
+    121,
+    122,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    135
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T09:14:05.892Z",
+  "finishedAt": "2026-12-23T09:19:14.197Z"
+}

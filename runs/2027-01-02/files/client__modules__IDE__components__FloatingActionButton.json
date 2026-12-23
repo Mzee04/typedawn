@@ -1,0 +1,40 @@
+{
+  "slug": "client__modules__IDE__components__FloatingActionButton",
+  "path": "client/modules/IDE/components/FloatingActionButton.jsx",
+  "to": "client/modules/IDE/components/FloatingActionButton.tsx",
+  "state": "accepted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_0a9956c598d115d2",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:pass",
+        "sonar:skipped(no-sonar-token)"
+      ],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "accepted"
+    }
+  ],
+  "verdict": "accepted",
+  "parkReason": null,
+  "commit": "320893514058c8d28211d33a0378299527dfd874",
+  "summary": "accepted client/modules/IDE/components/FloatingActionButton.tsx after 1 attempt(s)",
+  "evidenceSeqs": [
+    430,
+    431,
+    432,
+    433,
+    434,
+    435,
+    436
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T11:16:58.736Z",
+  "finishedAt": "2026-12-23T11:30:16.539Z"
+}

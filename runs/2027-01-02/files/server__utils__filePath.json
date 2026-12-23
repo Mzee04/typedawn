@@ -1,0 +1,25 @@
+{
+  "slug": "server__utils__filePath",
+  "path": "server/utils/filePath.js",
+  "to": "server/utils/filePath.ts",
+  "state": "typing",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": null,
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    }
+  ],
+  "verdict": null,
+  "parkReason": null,
+  "commit": null,
+  "summary": "",
+  "evidenceSeqs": [],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T16:26:11.744Z",
+  "finishedAt": null
+}

@@ -1,0 +1,69 @@
+{
+  "slug": "client__modules__IDE__components__VersionPicker",
+  "path": "client/modules/IDE/components/VersionPicker.jsx",
+  "to": "client/modules/IDE/components/VersionPicker.tsx",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_7faabd99c2c107fc",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -7,111 +7,115 @@\n import { useP5Version } from '../hooks/useP5Version';\n import { p5Versions } from '../../../../common/p5Versions';\n import { MenuItem } from '../../../components/Dropdown/MenuItem';\n-import { DropdownMenu } from '../../../components/Dropdown/DropdownMenu';\n-import { updateFileContent } from '../actions/files';\n-import { CmControllerContext } from '../pages/IDEView';\n-import { DropdownArrowIcon } from '../../../common/icons';\n-const VersionPickerButton = styled.div`\n-  display: flex;\n-  border: 1px solid ${prop('Modal.border')};\n-  background: ${prop('backgroundColor')};\n-`;\n-const VersionPickerText = styled.div`\n-  padding: 0.5rem 1rem;\n-  min-width: 8rem;\n-  text-align: left;\n-`;\n-const VersionPickerArrow = styled.div`\n-  background: ${prop('Button.primary.default.background')};\n-  align-self: stretch;\n-  width: 2rem;\n-  display: flex;\n-  align-items: center;\n-  justify-content: center;\n-`;\n-const VersionDropdownMenu = styled(DropdownMenu)`\n-  & button {\n-    padding: 0;\n-  }\n-  margin-bottom: 0.5rem;\n-`;\n-const VersionPicker = React.forwardRef(({ onChangeVersion }, ref) => {\n-  const { indexID, versionInfo } = useP5Version();\n+import {\n+  DropdownMenu,\n+  DropdownMenuAlignment\n+} from '../../../components/Dropdown/DropdownMenu';\n+import { updateFileContent } from '../actions/files';\n+import { CmControllerContext } from '../pages/IDEView';\n+import { DropdownArrowIcon } from '../../../common/icons';\n+const VersionPickerButton = styled.div`\n+  display: flex;\n+  border: 1px solid ${prop('Modal.border')};\n+  background: ${prop('backgroundColor')};\n+`;\n+const VersionPickerText = styled.div`\n+  padding: 0.5rem 1rem;\n+  min-width: 8rem;\n+  text-align: left;\n+`;\n+const VersionPickerArrow = styled.div`\n+  background: ${prop('Button.primary.default.background')};\n+  align-self: stretch;\n+  width: 2rem;\n+  display: flex;\n+  align-items: center;\n+  justify-content: center;\n+`;\n+const VersionDropdownMenu = styled(DropdownMenu)`\n+  & button {\n+    padding: 0;\n+  }\n+  margin-bottom: 0.5rem;",
+        "Syntax trees differ at node 60: original has StringLiteral:../../../components/Dropdown/DropdownMenu (line 10), typed file with types stripped has ImportSpecifier (line 12)",
+        "`DropdownMenuAlignment` is imported as a value from \"../../../components/Dropdown/DropdownMenu\" but the original did not import it: import types with `import type { DropdownMenuAlignment } from \"../../../components/Dropdown/DropdownMenu\"`."
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_7faabd99c2c107fc",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -35,83 +35,84 @@\n   }\n   margin-bottom: 0.5rem;\n `;\n-const VersionPicker = React.forwardRef(({ onChangeVersion }, ref) => {\n-  const { indexID, versionInfo } = useP5Version();\n-  const { t } = useTranslation();\n-  const dispatch = useDispatch();\n-  const cmRef = useContext(CmControllerContext);\n-  const dispatchReplaceVersion = useCallback(\n-    (version) => {\n-      if (!indexID || !versionInfo) return;\n-      if (onChangeVersion) {\n-        onChangeVersion(version);\n-      }\n-      const src = versionInfo.replaceVersion(version);\n-      dispatch(updateFileContent(indexID, src));\n-      cmRef.current?.updateFileContent(indexID, src);\n-    },\n-    [indexID, versionInfo, cmRef, onChangeVersion]\n-  );\n-  if (!versionInfo) {\n-    return (\n-      <VersionPickerButton>\n-        <VersionPickerText>\n-          {t('Toolbar.CustomLibraryVersion')}\n-        </VersionPickerText>\n-        <VersionPickerArrow>\n-          <DropdownArrowIcon />\n-        </VersionPickerArrow>\n-      </VersionPickerButton>\n-    );\n-  }\n-  return (\n+const VersionPickerComponent = React.forwardRef(({ onChangeVersion }, ref) => {\n+  const { indexID, versionInfo } = useP5Version();\n+  const { t } = useTranslation();\n+  const dispatch = useDispatch();\n+  const cmRef = useContext(CmControllerContext);\n+  const dispatchReplaceVersion = useCallback(\n+    (version) => {\n+      if (!indexID || !versionInfo) return;\n+      if (onChangeVersion) {\n+        onChangeVersion(version);\n+      }\n+      const src = versionInfo.replaceVersion(version);\n+      dispatch(updateFileContent(indexID, src));\n+      cmRef.current?.updateFileContent(indexID, src);\n+    },\n+    [indexID, versionInfo, cmRef, onChangeVersion]\n+  );\n+  if (!versionInfo) {\n+    return (\n+      <VersionPickerButton>\n+        <VersionPickerText>\n+          {t('Toolbar.CustomLibraryVersion')}\n+        </VersionPickerText>\n+        <VersionPickerArrow>\n+          <DropdownArrowIcon />\n+        </VersionPickerArrow>\n+      </VersionPickerButton>\n+    );\n+  }\n+  return (",
+        "Syntax trees differ at node 135: original has Identifier:VersionPicker (line 38), typed file with types stripped has Identifier:VersionPickerComponent (line 38)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_7faabd99c2c107fc",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -89,7 +89,7 @@\n           </VersionPickerArrow>\n         </VersionPickerButton>\n       }\n-      align=\"left\"\n+      align={'left'}\n       maxHeight=\"50vh\"\n     >\n       {p5Versions.map((item) => {",
+        "Syntax trees differ at node 402: original has StringLiteral:left (line 92), typed file with types stripped has JsxExpression (line 92)"
+      ],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "retry-cap",
+  "commit": null,
+  "summary": "parked (retry-cap): rejected 3 times; last rejection by types-only",
+  "evidenceSeqs": [
+    458,
+    459,
+    460,
+    463,
+    464,
+    465,
+    468,
+    469,
+    470
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T11:33:52.137Z",
+  "finishedAt": "2026-12-23T11:36:14.262Z"
+}

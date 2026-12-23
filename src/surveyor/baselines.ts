@@ -82,7 +82,7 @@ async function measureTests(input: BaselineInput): Promise<{ passed: number; fai
   const report = join(input.scratchDir, "jest-client.json");
   const result = await input.exec(
     "npx",
-    ["jest", "--selectProjects", "client", "--json", "--outputFile", report],
+    ["jest", "--selectProjects", "client", "--json", "--maxWorkers=2", "--outputFile", report],
     { cwd: input.targetPath, nodeBin: input.nodeBin, env: { NODE_ENV: "test", CI: "true" }, timeoutMs: 1_800_000 },
   );
   if (!existsSync(report)) {

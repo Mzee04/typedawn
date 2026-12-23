@@ -1,0 +1,47 @@
+{
+  "slug": "client__modules__IDE__components__PreviewFrame",
+  "path": "client/modules/IDE/components/PreviewFrame.jsx",
+  "to": "client/modules/IDE/components/PreviewFrame.tsx",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_0cac428368ce2091",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_0cac428368ce2091",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_0cac428368ce2091",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "permission-refused",
+  "commit": null,
+  "summary": "parked (permission-refused): permission: unknown, ; this permission needs an explicit non-interactive choice; --prompt-permission-mode allow-and-record allows this request once and records it, --prompt-permission-mode auto-approve-ask allows each request once without saving rules, and a matching PermissionRequest hook can answer the request",
+  "evidenceSeqs": [
+    71,
+    75,
+    79
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T09:07:02.821Z",
+  "finishedAt": "2026-12-23T09:08:12.742Z"
+}

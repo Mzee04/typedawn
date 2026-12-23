@@ -1,0 +1,68 @@
+{
+  "slug": "client__modules__IDE__hooks__useInterval",
+  "path": "client/modules/IDE/hooks/useInterval.js",
+  "to": "client/modules/IDE/hooks/useInterval.ts",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_a6bd785932011f6b",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -7,14 +7,20 @@\n   }, [callback]);\n   useEffect(() => {\n     function tick() {\n-      savedCallback.current();\n-    }\n-    if (delay !== null) {\n-      const id = setInterval(tick, delay);\n-      setIntervalId(id);\n-      return () => clearInterval(id);\n-    }\n-    return null;\n-  }, [delay]);\n-  return () => clearInterval(intervalId);\n+      if (savedCallback.current) {\n+        savedCallback.current();\n+      }\n+    }\n+    if (delay !== null) {\n+      const id = setInterval(tick, delay);\n+      setIntervalId(id);\n+      return () => clearInterval(id);\n+    }\n+    return () => {};\n+  }, [delay]);\n+  return () => {\n+    if (intervalId) {\n+      clearInterval(intervalId);\n+    }\n+  };\n }",
+        "Syntax trees differ at node 61: original has ExpressionStatement (line 10), typed file with types stripped has IfStatement (line 10)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_a6bd785932011f6b",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -1,20 +1,28 @@\n import { useState, useEffect, useRef } from 'react';\n export default function useInterval(callback, delay) {\n   const savedCallback = useRef();\n-  const [intervalId, setIntervalId] = useState();\n-  useEffect(() => {\n-    savedCallback.current = callback;\n-  }, [callback]);\n-  useEffect(() => {\n-    function tick() {\n-      savedCallback.current();\n-    }\n-    if (delay !== null) {\n-      const id = setInterval(tick, delay);\n-      setIntervalId(id);\n-      return () => clearInterval(id);\n-    }\n-    return null;\n-  }, [delay]);\n-  return () => clearInterval(intervalId);\n+  const [intervalId, setIntervalId] = useState(null);\n+  useEffect(() => {\n+    savedCallback.current = callback;\n+  }, [callback]);\n+  useEffect(() => {\n+    function tick() {\n+      if (savedCallback.current) {\n+        savedCallback.current();\n+      }\n+    }\n+    if (delay !== null) {\n+      const id = setInterval(tick, delay);\n+      setIntervalId(id);\n+      return () => {\n+        clearInterval(id);\n+      };\n+    }\n+    return () => {};\n+  }, [delay]);\n+  return () => {\n+    if (intervalId !== null) {\n+      clearInterval(intervalId);\n+    }\n+  };\n }",
+        "Syntax trees differ at node 37: original has ExpressionStatement (line 5), typed file with types stripped has NullKeyword (line 4)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_a6bd785932011f6b",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -7,14 +7,15 @@\n   }, [callback]);\n   useEffect(() => {\n     function tick() {\n-      savedCallback.current();\n-    }\n-    if (delay !== null) {\n-      const id = setInterval(tick, delay);\n-      setIntervalId(id);\n-      return () => clearInterval(id);\n-    }\n-    return null;\n-  }, [delay]);\n-  return () => clearInterval(intervalId);\n+      if (savedCallback.current) {\n+        savedCallback.current();\n+      }\n+    }\n+    if (delay !== null) {\n+      const id = setInterval(tick, delay);\n+      setIntervalId(id);\n+      return () => clearInterval(id);\n+    }\n+    return () => {};\n+  }, [delay]);\n }",
+        "Syntax trees differ at node 61: original has ExpressionStatement (line 10), typed file with types stripped has IfStatement (line 10)"
+      ],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "retry-cap",
+  "commit": null,
+  "summary": "parked (retry-cap): rejected 3 times; last rejection by types-only",
+  "evidenceSeqs": [
+    218,
+    219,
+    220,
+    223,
+    224,
+    225,
+    228,
+    229,
+    230
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T10:17:03.689Z",
+  "finishedAt": "2026-12-23T10:20:48.875Z"
+}

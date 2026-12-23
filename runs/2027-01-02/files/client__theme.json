@@ -1,0 +1,61 @@
+{
+  "slug": "client__theme",
+  "path": "client/theme.js",
+  "to": "client/theme.ts",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_8511b0592c1ac709",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -244,53 +244,54 @@\n     }\n   }\n };\n-export default {\n-  ...baseThemes,\n-  [Theme.contrast]: extend(baseThemes[Theme.dark], {\n-    inactiveTextColor: grays.light,\n-    logoColor: colors.yellow,\n-    notification: colors.p5ContrastYellow,\n-    toolbarTextColor: grays.dark,\n-    toolbarBackgroundColor: grays.light,\n-    toolbarTextHoverColor: grays.dark,\n-    linkTextColor: colors.p5ContrastLightPink,\n-    Button: {\n-      primary: {\n-        hover: {\n-          foreground: grays.dark,\n-          background: colors.p5ContrastYellow,\n-          border: colors.p5ContrastYellow\n-        },\n-        active: {\n-          foreground: grays.dark\n-        }\n-      },\n-      secondary: {\n-        default: {\n-          foreground: grays.dark,\n-          background: colors.yellow,\n-          border: colors.yellow\n-        },\n-        hover: {\n-          foreground: grays.dark,\n-          background: colors.p5ContrastYellow,\n+const themeExport = {\n+  ...baseThemes,\n+  [Theme.contrast]: extend(baseThemes[Theme.dark], {\n+    inactiveTextColor: grays.light,\n+    logoColor: colors.yellow,\n+    notification: colors.p5ContrastYellow,\n+    toolbarTextColor: grays.dark,\n+    toolbarBackgroundColor: grays.light,\n+    toolbarTextHoverColor: grays.dark,\n+    linkTextColor: colors.p5ContrastLightPink,\n+    Button: {\n+      primary: {\n+        hover: {\n+          foreground: grays.dark,\n+          background: colors.p5ContrastYellow,\n+          border: colors.p5ContrastYellow\n+        },\n+        active: {\n+          foreground: grays.dark\n+        }\n+      },\n+      secondary: {\n+        default: {\n+          foreground: grays.dark,\n+          background: colors.yellow,\n+          border: colors.yellow\n+        },\n+        hover: {\n+          foreground: grays.dark,\n+          background: colors.p5ContrastYellow,",
+        "Syntax trees differ at node 886: original has ExportAssignment (line 247), typed file with types stripped has FirstStatement (line 247)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_8511b0592c1ac709",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_8511b0592c1ac709",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -244,53 +244,54 @@\n     }\n   }\n };\n-export default {\n-  ...baseThemes,\n-  [Theme.contrast]: extend(baseThemes[Theme.dark], {\n-    inactiveTextColor: grays.light,\n-    logoColor: colors.yellow,\n-    notification: colors.p5ContrastYellow,\n-    toolbarTextColor: grays.dark,\n-    toolbarBackgroundColor: grays.light,\n-    toolbarTextHoverColor: grays.dark,\n-    linkTextColor: colors.p5ContrastLightPink,\n-    Button: {\n-      primary: {\n-        hover: {\n-          foreground: grays.dark,\n-          background: colors.p5ContrastYellow,\n-          border: colors.p5ContrastYellow\n-        },\n-        active: {\n-          foreground: grays.dark\n-        }\n-      },\n-      secondary: {\n-        default: {\n-          foreground: grays.dark,\n-          background: colors.yellow,\n-          border: colors.yellow\n-        },\n-        hover: {\n-          foreground: grays.dark,\n-          background: colors.p5ContrastYellow,\n+const theme = {\n+  ...baseThemes,\n+  [Theme.contrast]: extend(baseThemes[Theme.dark], {\n+    inactiveTextColor: grays.light,\n+    logoColor: colors.yellow,\n+    notification: colors.p5ContrastYellow,\n+    toolbarTextColor: grays.dark,\n+    toolbarBackgroundColor: grays.light,\n+    toolbarTextHoverColor: grays.dark,\n+    linkTextColor: colors.p5ContrastLightPink,\n+    Button: {\n+      primary: {\n+        hover: {\n+          foreground: grays.dark,\n+          background: colors.p5ContrastYellow,\n+          border: colors.p5ContrastYellow\n+        },\n+        active: {\n+          foreground: grays.dark\n+        }\n+      },\n+      secondary: {\n+        default: {\n+          foreground: grays.dark,\n+          background: colors.yellow,\n+          border: colors.yellow\n+        },\n+        hover: {\n+          foreground: grays.dark,\n+          background: colors.p5ContrastYellow,",
+        "Syntax trees differ at node 886: original has ExportAssignment (line 247), typed file with types stripped has FirstStatement (line 247)"
+      ],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "retry-cap",
+  "commit": null,
+  "summary": "parked (retry-cap): rejected 3 times; last rejection by types-only",
+  "evidenceSeqs": [
+    414,
+    415,
+    416,
+    420,
+    423,
+    424,
+    425
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T11:12:00.117Z",
+  "finishedAt": "2026-12-23T11:16:57.863Z"
+}

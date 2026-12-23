@@ -1,0 +1,68 @@
+{
+  "slug": "client__utils__showRenameDialog",
+  "path": "client/utils/showRenameDialog.jsx",
+  "to": "client/utils/showRenameDialog.tsx",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_c86512d72c96c2f0",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -76,7 +76,7 @@\n     () => cleanup && cleanup()\n   );\n   const cleanupKeys = addKeyHandler(['Escape'], () => cleanup && cleanup());\n-  const timeout = setTimeout(cleanup, 2000);\n+  const timeout = setTimeout(() => cleanup && cleanup(), 2000);\n   cleanup = () => {\n     dialog.remove();\n     clearTimeout(timeout);",
+        "Syntax trees differ at node 449: original has Identifier:cleanup (line 79), typed file with types stripped has ArrowFunction (line 79)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_c86512d72c96c2f0",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -71,12 +71,14 @@\n   dialog.style.color = '#333';\n   document.body.appendChild(dialog);\n   let cleanup;\n-  const cleanupClick = addClickOutsideHandler(\n-    dialog,\n-    () => cleanup && cleanup()\n-  );\n-  const cleanupKeys = addKeyHandler(['Escape'], () => cleanup && cleanup());\n-  const timeout = setTimeout(cleanup, 2000);\n+  const performCleanup = () => {\n+    if (cleanup) {\n+      cleanup();\n+    }\n+  };\n+  const cleanupClick = addClickOutsideHandler(dialog, performCleanup);\n+  const cleanupKeys = addKeyHandler(['Escape'], performCleanup);\n+  const timeout = setTimeout(performCleanup, 2000);\n   cleanup = () => {\n     dialog.remove();\n     clearTimeout(timeout);",
+        "Syntax trees differ at node 417: original has Identifier:cleanupClick (line 74), typed file with types stripped has Identifier:performCleanup (line 74)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_c86512d72c96c2f0",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -71,12 +71,13 @@\n   dialog.style.color = '#333';\n   document.body.appendChild(dialog);\n   let cleanup;\n-  const cleanupClick = addClickOutsideHandler(\n-    dialog,\n-    () => cleanup && cleanup()\n-  );\n-  const cleanupKeys = addKeyHandler(['Escape'], () => cleanup && cleanup());\n-  const timeout = setTimeout(cleanup, 2000);\n+  const cleanupClick = addClickOutsideHandler(dialog, () =>\n+    cleanup ? cleanup() : undefined\n+  );\n+  const cleanupKeys = addKeyHandler(['Escape'], () =>\n+    cleanup ? cleanup() : undefined\n+  );\n+  const timeout = setTimeout(() => (cleanup ? cleanup() : undefined), 2000);\n   cleanup = () => {\n     dialog.remove();\n     clearTimeout(timeout);",
+        "Syntax trees differ at node 423: original has BinaryExpression (line 76), typed file with types stripped has ConditionalExpression (line 75)"
+      ],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "retry-cap",
+  "commit": null,
+  "summary": "parked (retry-cap): rejected 3 times; last rejection by types-only",
+  "evidenceSeqs": [
+    633,
+    634,
+    635,
+    638,
+    639,
+    640,
+    643,
+    644,
+    645
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T15:51:09.563Z",
+  "finishedAt": "2026-12-23T15:54:20.003Z"
+}

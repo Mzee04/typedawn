@@ -1,0 +1,58 @@
+{
+  "slug": "client__utils__jump-to-def-helper",
+  "path": "client/utils/jump-to-def-helper.js",
+  "to": "client/utils/jump-to-def-helper.ts",
+  "state": "accepted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_b354f90e55527b54",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -1,6 +1,6 @@\n import * as parser from '@babel/parser';\n-import announceToScreenReader from './ScreenReaderHelper';\n-const traverse = require('@babel/traverse').default;\n+import traverse from '@babel/traverse';\n+import announceToScreenReader from './ScreenReaderHelper';\n export function getScriptLoadOrder(files) {\n   const indexHtmlFile = files.find((f) => f.name.endsWith('index.html'));\n   if (!indexHtmlFile) return [];",
+        "Syntax trees differ at node 9: original has Identifier:announceToScreenReader (line 2), typed file with types stripped has Identifier:traverse (line 2)",
+        "`traverse` is imported as a value from \"@babel/traverse\" but the original did not import it: import types with `import type { traverse } from \"@babel/traverse\"`."
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_b354f90e55527b54",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:pass",
+        "sonar:skipped(no-sonar-token)"
+      ],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "accepted"
+    }
+  ],
+  "verdict": "accepted",
+  "parkReason": null,
+  "commit": "cafd12c73c1253ad84c6301daf6d1e6ea5fd8d96",
+  "summary": "accepted client/utils/jump-to-def-helper.ts after 2 attempt(s)",
+  "evidenceSeqs": [
+    520,
+    521,
+    522,
+    525,
+    526,
+    527,
+    528,
+    529,
+    530,
+    531
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T11:48:20.346Z",
+  "finishedAt": "2026-12-23T11:50:48.843Z"
+}

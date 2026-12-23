@@ -1,0 +1,61 @@
+{
+  "slug": "client__modules__IDE__components__QuickAddList__QuickAddList",
+  "path": "client/modules/IDE/components/QuickAddList/QuickAddList.jsx",
+  "to": "client/modules/IDE/components/QuickAddList/QuickAddList.tsx",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_20247286e0241095",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -1,84 +1,69 @@\n import React from 'react';\n-import PropTypes from 'prop-types';\n-import { Link } from 'react-router-dom';\n-import { useTranslation } from 'react-i18next';\n-import Icons from './Icons';\n-const Item = ({ isAdded, onSelect, name, url }) => {\n-  const { t } = useTranslation();\n-  const buttonLabel = isAdded\n-    ? t('QuickAddList.ButtonRemoveARIA')\n-    : t('QuickAddList.ButtonAddToCollectionARIA');\n-  const handleKeyDown = (event) => {\n-    if (event.key === 'Enter' || event.key === ' ') {\n-      onSelect(event);\n-    }\n-  };\n-  return (\n-    <div\n-      role=\"button\"\n-      className=\"quick-add__item\"\n-      onClick={onSelect}\n-      onKeyDown={handleKeyDown}\n-      tabIndex={0}\n-    >\n-      <button\n-        className=\"quick-add__item-toggle\"\n-        onClick={onSelect}\n-        aria-label={buttonLabel}\n-      >\n-        <Icons isAdded={isAdded} />\n-      </button>\n-      <span className=\"quick-add__item-name\">{name}</span>\n+import { Link } from 'react-router-dom';\n+import { useTranslation } from 'react-i18next';\n+import Icons from './Icons';\n+const Item = ({ isAdded, onSelect, name, url }) => {\n+  const { t } = useTranslation();\n+  const buttonLabel = isAdded\n+    ? t('QuickAddList.ButtonRemoveARIA')\n+    : t('QuickAddList.ButtonAddToCollectionARIA');\n+  const handleKeyDown = (event) => {\n+    if (event.key === 'Enter' || event.key === ' ') {\n+      onSelect(event);\n+    }\n+  };\n+  return (\n+    <div\n+      role=\"button\"\n+      className=\"quick-add__item\"\n+      onClick={onSelect}\n+      onKeyDown={handleKeyDown}\n+      tabIndex={0}\n+    >\n+      <button\n+        className=\"quick-add__item-toggle\"\n+        onClick={onSelect}\n+        aria-label={buttonLabel}\n+      >\n+        <Icons isAdded={isAdded} />\n+      </button>\n+      <span className=\"quick-add__item-name\">{name}</span>\n+      <Link\n };\n export default QuickAddList;",
+        "Syntax trees differ at node 8: original has Identifier:PropTypes (line 2), typed file with types stripped has NamedImports (line 2)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_20247286e0241095",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_20247286e0241095",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -42,30 +42,33 @@\n   );\n };\n const ItemType = PropTypes.shape({\n-  name: PropTypes.string.isRequired,\n-  url: PropTypes.string.isRequired,\n-  isAdded: PropTypes.bool.isRequired\n-});\n-Item.propTypes = {\n-  name: PropTypes.string.isRequired,\n-  url: PropTypes.string.isRequired,\n-  isAdded: PropTypes.bool.isRequired,\n-  onSelect: PropTypes.func.isRequired\n-};\n-const QuickAddList = ({ items, onAdd, onRemove }) => {\n-  const handleAction = (item) => {\n-    if (item.isAdded) {\n-      onRemove(item);\n-    } else {\n-      onAdd(item);\n-    }\n-  };\n-  return (\n-    <ul className=\"quick-add\">\n-      {items.map((item) => (\n-        <Item\n-          key={item.id}\n-          {...item}\n+  id: PropTypes.string.isRequired,\n+  name: PropTypes.string.isRequired,\n+  url: PropTypes.string.isRequired,\n+  isAdded: PropTypes.bool.isRequired\n+});\n+Item.propTypes = {\n+  name: PropTypes.string.isRequired,\n+  url: PropTypes.string.isRequired,\n+  isAdded: PropTypes.bool.isRequired,\n+  onSelect: PropTypes.func.isRequired\n+};\n+const QuickAddList = ({ items, onAdd, onRemove }) => {\n+  const handleAction = (item) => {\n+    if (item.isAdded) {\n+      onRemove(item);\n+    } else {\n+      onAdd(item);\n+    }\n+  };\n+  return (\n+    <ul className=\"quick-add\">\n+      {items.map((item) => (\n+        <Item\n+          key={item.id}\n+          isAdded={item.isAdded}\n+          name={item.name}\n+          url={item.url}\n           onSelect={(event) => {\n             event.stopPropagation();\n             event.currentTarget.blur();",
+        "Syntax trees differ at node 207: original has Identifier:name (line 45), typed file with types stripped has Identifier:id (line 45)"
+      ],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "retry-cap",
+  "commit": null,
+  "summary": "parked (retry-cap): rejected 3 times; last rejection by types-only",
+  "evidenceSeqs": [
+    84,
+    85,
+    86,
+    90,
+    93,
+    94,
+    95
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T09:08:13.570Z",
+  "finishedAt": "2026-12-23T09:09:43.152Z"
+}

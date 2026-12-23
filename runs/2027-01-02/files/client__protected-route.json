@@ -1,0 +1,70 @@
+{
+  "slug": "client__protected-route",
+  "path": "client/protected-route.jsx",
+  "to": "client/protected-route.tsx",
+  "state": "parked",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_9df7282c99a7a423",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -1,28 +1,31 @@\n import React, { useEffect } from 'react';\n-import { Route, Redirect } from 'react-router-dom';\n-import { useSelector, useDispatch } from 'react-redux';\n-import { getIsUserOwner } from './modules/IDE/selectors/users';\n-import { resetProject } from './modules/IDE/actions/project';\n-const ProtectedSketchRoute = ({ component: Component, ...rest }) => {\n-  const project = useSelector((state) => state.project);\n-  const isUserOwner = useSelector(getIsUserOwner);\n-  const dispatch = useDispatch();\n-  const hasAccess = isUserOwner || project.visibility !== 'Private';\n-  useEffect(() => {\n-    if (!hasAccess) {\n-      dispatch(resetProject());\n-    }\n-  }, [hasAccess, dispatch]);\n-  return (\n-    <Route\n-      {...rest}\n-      render={(props) => {\n-        if (!hasAccess) {\n-          return <Redirect to=\"/\" />;\n-        }\n-        return <Component {...props} />;\n-      }}\n-    />\n-  );\n-};\n-export default ProtectedSketchRoute;\n+import { Route, Redirect, RouteProps } from 'react-router-dom';\n+import { useSelector, useDispatch } from 'react-redux';\n+import { getIsUserOwner } from './modules/IDE/selectors/users';\n+import { resetProject } from './modules/IDE/actions/project';\n+import { RootState } from './reducers';\n+export const ProtectedSketchRoute = ({ component: Component, ...rest }) => {\n+  const project = useSelector((state) => state.project);\n+  const isUserOwner = useSelector(getIsUserOwner);\n+  const dispatch = useDispatch();\n+  const hasAccess = isUserOwner || project.visibility !== 'Private';\n+  useEffect(() => {\n+    if (!hasAccess) {\n+      dispatch(resetProject());\n+    }\n+  }, [hasAccess, dispatch]);\n+  return (\n+    <Route\n+      {...rest}\n+      render={(props) => {\n+        if (!hasAccess) {\n+          return <Redirect to=\"/\" />;\n+        }\n+        if (Component) {\n+          return <Component {...props} />;\n+        }\n+        return null;\n+      }}\n+    />\n+  );\n+};",
+        "Syntax trees differ at node 16: original has StringLiteral:react-router-dom (line 2), typed file with types stripped has ImportSpecifier (line 2)",
+        "`RouteProps` is imported as a value from \"react-router-dom\" but the original did not import it: import types with `import type { RouteProps } from \"react-router-dom\"`.",
+        "`RootState` is imported as a value from \"./reducers\" but the original did not import it: import types with `import type { RootState } from \"./reducers\"`."
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_9df7282c99a7a423",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -20,7 +20,11 @@\n         if (!hasAccess) {\n           return <Redirect to=\"/\" />;\n         }\n-        return <Component {...props} />;\n+        if (Component) {\n+          const C = Component;\n+          return <C {...props} />;\n+        }\n+        return null;\n       }}\n     />\n   );",
+        "Syntax trees differ at node 135: original has ReturnStatement (line 23), typed file with types stripped has IfStatement (line 23)"
+      ],
+      "verdict": "rejected"
+    },
+    {
+      "attempt": 3,
+      "sessionId": "sess_9df7282c99a7a423",
+      "costUsd": 0,
+      "checks": [
+        "types-only:reject"
+      ],
+      "rejectedCheck": "types-only",
+      "messages": [
+        "Removing the types does not give back the original JavaScript. First difference:\n--- original (formatted)\n+++ typed, types stripped (formatted)\n@@ -20,7 +20,10 @@\n         if (!hasAccess) {\n           return <Redirect to=\"/\" />;\n         }\n-        return <Component {...props} />;\n+        if (Component) {\n+          return <Component {...props} />;\n+        }\n+        return null;\n       }}\n     />\n   );",
+        "Syntax trees differ at node 135: original has ReturnStatement (line 23), typed file with types stripped has IfStatement (line 23)"
+      ],
+      "verdict": "parked"
+    }
+  ],
+  "verdict": "parked",
+  "parkReason": "retry-cap",
+  "commit": null,
+  "summary": "parked (retry-cap): rejected 3 times; last rejection by types-only",
+  "evidenceSeqs": [
+    380,
+    381,
+    382,
+    385,
+    386,
+    387,
+    390,
+    391,
+    392
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T10:50:18.013Z",
+  "finishedAt": "2026-12-23T10:56:41.366Z"
+}

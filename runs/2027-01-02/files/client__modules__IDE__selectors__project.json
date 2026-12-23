@@ -1,0 +1,50 @@
+{
+  "slug": "client__modules__IDE__selectors__project",
+  "path": "client/modules/IDE/selectors/project.js",
+  "to": "client/modules/IDE/selectors/project.ts",
+  "state": "accepted",
+  "attempts": [
+    {
+      "attempt": 1,
+      "sessionId": "sess_e80718698a193058",
+      "costUsd": 0,
+      "checks": [],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "pending"
+    },
+    {
+      "attempt": 2,
+      "sessionId": "sess_e80718698a193058",
+      "costUsd": 0,
+      "checks": [
+        "types-only:pass",
+        "compile:pass",
+        "tsc:pass",
+        "lint:pass",
+        "tests:pass",
+        "sonar:skipped(no-sonar-token)"
+      ],
+      "rejectedCheck": null,
+      "messages": [],
+      "verdict": "accepted"
+    }
+  ],
+  "verdict": "accepted",
+  "parkReason": null,
+  "commit": "ead893816c869176ec8a7c58b321fbf1c4017fba",
+  "summary": "accepted client/modules/IDE/selectors/project.ts after 2 attempt(s)",
+  "evidenceSeqs": [
+    324,
+    327,
+    328,
+    329,
+    330,
+    331,
+    332,
+    333
+  ],
+  "totalCostUsd": 0,
+  "startedAt": "2026-12-23T10:38:32.997Z",
+  "finishedAt": "2026-12-23T10:42:01.144Z"
+}
