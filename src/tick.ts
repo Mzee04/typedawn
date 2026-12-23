@@ -53,9 +53,11 @@ export function latestStart(now: Date, startAt: string): Date {
 
 /** The local `startAt` closest to a due time, so a daylight-saving change does not drag the schedule along. */
 export function nearestStart(at: Date, startAt: string): Date {
-  return [-1, 0, 1]
-    .map((offset) => atLocal(addDays(at, offset), startAt))
-    .reduce((best, candidate) => (Math.abs(candidate.getTime() - at.getTime()) < Math.abs(best.getTime() - at.getTime()) ? candidate : best));
+  const candidates = [-1, 0, 1].map((offset) => atLocal(addDays(at, offset), startAt));
+  return candidates.reduce(
+    (best, candidate) => (Math.abs(candidate.getTime() - at.getTime()) < Math.abs(best.getTime() - at.getTime()) ? candidate : best),
+    candidates[0]!,
+  );
 }
 
 function isSchedule(value: unknown): value is OmegaDurableTaskSchedule {

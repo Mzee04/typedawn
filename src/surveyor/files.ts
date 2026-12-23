@@ -20,7 +20,7 @@ export async function listTrackedFiles(exec: Exec, targetPath: string): Promise<
   if (result.exitCode !== 0) {
     throw new Error(`git ls-files failed in ${targetPath}: ${result.stderr.trim() || `exit ${result.exitCode}`}`);
   }
-  return result.stdout.split("\0").filter((path) => path !== "").sort();
+  return result.stdout.split("\0").filter((path) => path !== "").sort((a, b) => a.localeCompare(b));
 }
 
 export function selectSourceFiles(tracked: readonly string[], filters: FileFilters): SourceFiles {

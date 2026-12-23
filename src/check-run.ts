@@ -66,7 +66,7 @@ function listFiles(dir: string): string[] {
       found.push(path);
     }
   }
-  return found.sort();
+  return found.sort((a, b) => a.localeCompare(b));
 }
 
 /**

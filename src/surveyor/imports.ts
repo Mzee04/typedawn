@@ -80,7 +80,7 @@ export function scanImports(
         edges.add(resolved);
       }
     }
-    graph.set(file, [...edges].sort());
+    graph.set(file, [...edges].sort((a, b) => a.localeCompare(b)));
   }
   return { graph, warnings };
 }
